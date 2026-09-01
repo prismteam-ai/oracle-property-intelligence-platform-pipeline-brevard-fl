@@ -392,6 +392,7 @@ async function renderPermits(){
   }
   const k=(await q(`SELECT count(*) total, count(*) FILTER(WHERE is_roofing) roofing,
       count(*) FILTER(WHERE is_open) open, count(*) FILTER(WHERE is_open AND is_roofing) open_roof,
+      count(*) FILTER(WHERE is_open AND is_roofing AND permit_open_days >= 1825) stalled,
       count(*) FILTER(WHERE parcel_id IS NOT NULL) matched FROM permits`))[0];
   const rows=await q(`SELECT p.permit_number,p.permit_status_raw,p.permit_status_normalized,
       CAST(p.issued_date AS VARCHAR) AS issued_date,p.permit_open_days,p.permit_address,p.permit_type,p.parcel_id,
@@ -408,6 +409,7 @@ async function renderPermits(){
       <div><b>${fmt(k.roofing)}</b><span>roofing permits</span></div>
       <div><b>${fmt(k.open)}</b><span>currently open</span></div>
       <div><b>${fmt(k.open_roof)}</b><span>open roofing permits</span></div>
+      <div><b>${fmt(k.stalled)}</b><span>stalled &gt;5 yrs</span></div>
       <div><b>${fmt(k.matched)}</b><span>matched to a parcel</span></div>
     </div></div>
    <div class="card"><h3>Status normalisation</h3>
@@ -423,11 +425,18 @@ async function renderPermits(){
       <td><code>${r.permit_number}</code></td>
       <td>${r.permit_status_raw}</td>
       <td>${String(r.issued_date).slice(0,10)}</td>
-      <td class="n"><b>${(N(r.permit_open_days)/365).toFixed(1)}y</b></td>
+      <td class="n"><b>${(N(r.permit_open_days)/365).toFixed(1)}y</b>
+        ${N(r.permit_open_days)>=1825?'<span class="pill a">STALLED</span>'
+                                     :'<span class="pill c">active</span>'}</td>
       <td>${r.permit_address||''}</td>
       <td>${r.owner_name||'<span class=mut>unmatched</span>'}</td>
       <td class="mut">not available</td></tr>`).join('')}
     </table>
+    <p class="mut" style="font-size:12px;margin-top:8px">
+     <b>Stalled</b> (open &gt; 5 years) and <b>active</b> permits are both
+     <code>is_open</code>, but they are different signals: a decade-old open reroof is
+     abandoned or never administratively closed, while a recent one is usually just in
+     progress. Only the former is the &ldquo;open for many years&rdquo; lead.</p>
     <p class="mut" style="font-size:12px;margin-top:8px">Contractor identity and BBB rating are
      published only where genuinely harvested; where absent the cell reads
      &ldquo;not available&rdquo; rather than showing an invented value for a named business.</p>
