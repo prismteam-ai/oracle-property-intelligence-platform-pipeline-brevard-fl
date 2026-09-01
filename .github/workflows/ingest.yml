@@ -100,7 +100,17 @@ jobs:
             echo "no dataset change this run"
           else
             git commit -m "data: refresh $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
-            git push
+            # A run this long can be outlived by an unrelated push landing on
+            # main mid-job (code fix, docs, etc.) -- rebase our data-only
+            # commit on top rather than fail non-fast-forward. Our change
+            # never touches non-data/ files, so this cannot silently drop
+            # someone else's concurrent code edit.
+            for attempt in 1 2 3; do
+              if git push; then break; fi
+              echo "push rejected (attempt $attempt) -- rebasing onto origin/main"
+              git fetch origin main
+              git rebase origin/main
+            done
           fi
 
       - name: Assemble site
