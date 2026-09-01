@@ -10,9 +10,13 @@ Two modes:
   `ipfs add --cid-version=1 --raw-leaves=true` -- so the manifest always carries
   real, independently verifiable identifiers. They simply are not pinned by us.
 
-Bucket split follows the Elephant convention:
-  elephant-oracle-open-data-brevard    raw / normalised per-source artifacts
-  elephant-oracle-query-table-brevard  query tables + latest.json
+Bucket layout: Filebase's free tier caps new accounts at one bucket, so the
+poster's two-bucket convention is realised as one bucket with two prefixes
+instead of two buckets (see docs/elephant-conformance.md for the deviation
+note). Object keys are unaffected by which physical bucket holds them, and
+per-file CIDs are independently verifiable either way.
+  elephant-oracle-open-data-brevard/open-data/     raw / normalised per-source artifacts (not yet populated)
+  elephant-oracle-open-data-brevard/query-tables/  query tables + latest.json
 """
 from __future__ import annotations
 
@@ -26,8 +30,9 @@ from pathlib import Path
 from pipeline import config as C
 
 CHUNK = 262_144                    # go-ipfs default fixed chunk size
-OPEN_DATA_BUCKET = "elephant-oracle-open-data-brevard"
-QUERY_TABLE_BUCKET = "elephant-oracle-query-table-brevard"
+BUCKET = os.getenv("FILEBASE_BUCKET", "elephant-oracle-open-data-brevard")
+OPEN_DATA_PREFIX = "open-data/"
+QUERY_TABLE_PREFIX = "query-tables/"
 
 def _b32(data: bytes) -> str:
     """RFC4648 base32, lowercase, unpadded — the body of a multibase 'b' string."""
@@ -96,16 +101,16 @@ def compute_cids(version_dir: Path) -> dict:
     return out
 
 
-def _pin_filebase(files: dict[str, Path], bucket: str, key: str, secret: str) -> dict:
-    """PUT each object; Filebase returns the pinned CID per object."""
+def _pin_filebase(files: dict[str, Path], prefix: str, key: str, secret: str) -> dict:
+    """PUT each object under `prefix` in BUCKET; Filebase returns the pinned CID per object."""
     import boto3
     s3 = boto3.client("s3", endpoint_url="https://s3.filebase.com",
                       aws_access_key_id=key, aws_secret_access_key=secret,
                       region_name="us-east-1")
     cids = {}
     for name, path in files.items():
-        s3.upload_file(str(path), bucket, name)
-        head = s3.head_object(Bucket=bucket, Key=name)
+        s3.upload_file(str(path), BUCKET, prefix + name)
+        head = s3.head_object(Bucket=BUCKET, Key=prefix + name)
         cids[name] = head.get("Metadata", {}).get("cid")
     return cids
 
@@ -123,7 +128,7 @@ def publish(dry_run: bool = False) -> dict:
         files = {str(f.relative_to(version_dir)): f
                  for f in version_dir.rglob("*") if f.is_file()}
         try:
-            pinned = _pin_filebase(files, QUERY_TABLE_BUCKET, key, secret)
+            pinned = _pin_filebase(files, QUERY_TABLE_PREFIX, key, secret)
             ipns = os.getenv("FILEBASE_IPNS_NAME")
             mode = "filebase-pinned"
         except Exception as exc:                 # never fail the run over pinning
@@ -139,7 +144,8 @@ def publish(dry_run: bool = False) -> dict:
         "mode": mode,
         "root_cid": cids.get("manifest.json"),
         "ipns": ipns,
-        "buckets": {"open_data": OPEN_DATA_BUCKET, "query_tables": QUERY_TABLE_BUCKET},
+        "buckets": {"open_data": f"{BUCKET}/{OPEN_DATA_PREFIX}",
+                    "query_tables": f"{BUCKET}/{QUERY_TABLE_PREFIX}"},
         "file_cids": cids,
     }
     manifest_path.write_text(json.dumps(manifest, indent=2))
