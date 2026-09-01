@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brevard County Property Intelligence — Oracle Pipeline</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c232c; --line:#2a323d;
+    --fg:#e6edf3; --mut:#8b949e; --acc:#3fb950; --warn:#d29922; --err:#f85149;
+    --blue:#58a6ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       background:var(--bg);color:var(--fg);display:flex;flex-direction:column;height:100vh;overflow:hidden}
+  header{padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);
+         display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header h1{font-size:15px;margin:0;font-weight:600}
+  .badge{font-size:11px;padding:2px 8px;border-radius:10px;background:var(--panel2);
+         border:1px solid var(--line);color:var(--mut)}
+  .badge.ok{color:var(--acc);border-color:#1c3a24}
+  nav{display:flex;gap:4px;margin-left:auto}
+  nav button{background:transparent;border:1px solid transparent;color:var(--mut);
+             padding:5px 11px;border-radius:6px;cursor:pointer;font-size:13px}
+  nav button.on{background:var(--panel2);color:var(--fg);border-color:var(--line)}
+  main{flex:1;display:flex;min-height:0}
+  #map{flex:1;min-width:0}
+  aside{width:390px;border-left:1px solid var(--line);background:var(--panel);
+        overflow-y:auto;padding:14px}
+  .view{display:none;height:100%;width:100%;overflow-y:auto;padding:18px}
+  .view.on{display:block}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;
+        padding:14px;margin-bottom:14px}
+  .card h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line)}
+  th{color:var(--mut);font-weight:600;font-size:11px;text-transform:uppercase}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .kpi div{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:11px}
+  .kpi b{display:block;font-size:21px;font-variant-numeric:tabular-nums}
+  .kpi span{color:var(--mut);font-size:11px}
+  label{display:block;margin:11px 0 4px;color:var(--mut);font-size:12px}
+  input[type=range]{width:100%}
+  input[type=text],select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);
+        color:var(--fg);border-radius:6px;padding:7px 9px;font:inherit}
+  button.go{background:#238636;border:none;color:#fff;padding:8px 14px;border-radius:6px;
+        cursor:pointer;font:inherit;width:100%;margin-top:11px}
+  button.go:disabled{background:#30363d;color:var(--mut);cursor:not-allowed}
+  .row{border-bottom:1px solid var(--line);padding:9px 0;cursor:pointer}
+  .row:hover{background:var(--panel2)}
+  .row b{font-size:13px}
+  .row small{color:var(--mut);display:block}
+  .pill{display:inline-block;font-size:10px;padding:1px 6px;border-radius:8px;
+        background:var(--panel2);border:1px solid var(--line);color:var(--mut);margin-right:4px}
+  .pill.a{color:var(--err);border-color:#5c1f1c}
+  .pill.b{color:var(--acc);border-color:#1c3a24}
+  .pill.c{color:var(--warn);border-color:#4a3a12}
+  code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12px;word-break:break-all}
+  .mut{color:var(--mut)}
+  #boot{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;
+        justify-content:center;flex-direction:column;gap:12px;z-index:999}
+  .spin{width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--blue);
+        border-radius:50%;animation:s .8s linear infinite}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .chat{height:230px;overflow-y:auto;background:var(--panel2);border:1px solid var(--line);
+        border-radius:6px;padding:10px;margin-bottom:8px;font-size:13px}
+  .msg{margin-bottom:10px}.msg.u{color:var(--blue)}
+  .bar{height:5px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-top:3px}
+  .bar i{display:block;height:100%;background:var(--blue)}
+</style>
+</head>
+<body>
+<div id="boot"><div class="spin"></div><div id="bootmsg" class="mut">Loading DuckDB-WASM…</div></div>
+
+<header>
+  <h1>Brevard County Property Intelligence</h1>
+  <span class="badge" id="dsv">—</span>
+  <span class="badge ok" id="rowcount">—</span>
+  <span class="badge" id="srcbadge">DuckDB-WASM · no server</span>
+  <nav>
+    <button data-v="explore" class="on">Explore</button>
+    <button data-v="run">Pipeline Run</button>
+    <button data-v="sources">Sources</button>
+    <button data-v="ipfs">IPFS</button>
+    <button data-v="agent">Agent</button>
+    <button data-v="mcp">MCP</button>
+  </nav>
+</header>
+
+<main>
+  <!-- EXPLORE -->
+  <div id="v-explore" class="view on" style="display:flex;padding:0">
+    <div id="map"></div>
+    <aside>
+      <h3 style="margin-top:0;font-size:13px;color:var(--mut);text-transform:uppercase">Radius search</h3>
+      <p class="mut" style="font-size:12px">Click the map to drop a pin.</p>
+      <div id="pin" class="mut" style="font-size:12px">No pin set — showing county-wide</div>
+      <label>Radius: <b id="radlbl">3</b> miles</label>
+      <input type="range" id="rad" min="0.5" max="25" step="0.5" value="3">
+      <label>Minimum roof age: <b id="agelbl">15</b> years</label>
+      <input type="range" id="age" min="0" max="80" step="1" value="15">
+      <div id="agehist" class="mut" style="font-size:11px"></div>
+      <label><input type="checkbox" id="oow" style="width:auto"> Out-of-area owners only</label>
+      <label><input type="checkbox" id="unk" style="width:auto"> Include unknown roof age</label>
+      <button class="go" id="search">Search</button>
+      <div id="results" style="margin-top:14px"></div>
+    </aside>
+  </div>
+
+  <div id="v-run" class="view"></div>
+  <div id="v-sources" class="view"></div>
+  <div id="v-ipfs" class="view"></div>
+
+  <!-- AGENT -->
+  <div id="v-agent" class="view">
+    <div class="card" style="max-width:860px">
+      <h3>Natural-language agent</h3>
+      <p class="mut" style="font-size:12px">
+        Runs a deterministic NL→SQL planner entirely in your browser — no API key, no server.
+        Every answer cites the parcels and sources behind it.</p>
+      <div class="chat" id="chat"></div>
+      <input type="text" id="q" placeholder="e.g. properties within 5 miles of Titusville with roofs older than 15 years">
+      <button class="go" id="ask">Ask</button>
+      <div style="margin-top:10px" class="mut">
+        <small>Try: “roofs older than 20 years near Melbourne” · “out-of-state owners in Palm Bay” ·
+        “how many parcels are there” · “open roofing permits”</small>
+      </div>
+    </div>
+  </div>
+
+  <div id="v-mcp" class="view"></div>
+</main>
+
+<script type="module">
+import * as duckdb from 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm';
+import maplibregl from 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/+esm';
+
+const $ = s => document.querySelector(s);
+const boot = m => { const e=$('#bootmsg'); if(e) e.textContent=m; };
+const fmt = n => (n??0).toLocaleString();
+
+// data lives beside the app; ?base= lets the CRM or a reviewer repoint at IPFS
+const params = new URLSearchParams(location.search);
+const BASE = params.get('base') || './data';
+
+let db, con, manifest, marker, pin=null, map;
+
+async function initDB(){
+  const bundles = duckdb.getJsDelivrBundles();
+  const bundle = await duckdb.selectBundle(bundles);
+  const worker = await duckdb.createWorker(bundle.mainWorker);
+  window.__duckdbReady = false;
+  db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING), worker);
+  await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
+  con = await db.connect();
+  window.__con = con;  // exposed for E2E tests
+}
+
+async function loadManifest(){
+  const r = await fetch(`${BASE}/latest.json`);
+  if(!r.ok) throw new Error(`latest.json ${r.status}`);
+  manifest = await r.json();
+}
+
+async function registerParquet(){
+  const t = manifest.tables.properties;
+  const urls = t.files.map(f => `${new URL(BASE, location.href).href.replace(/\/$/,'')}/${t.path}${f}`);
+  // httpfs range-reads each file; row-group stats on `geohash` do the pruning
+  const list = urls.map(u => `'${u}'`).join(',');
+  await con.query(`CREATE OR REPLACE VIEW properties AS SELECT * FROM read_parquet([${list}])`);
+  return urls;
+}
+
+const q = async sql => (await con.query(sql)).toArray().map(r => r.toJSON());
+
+/* ---------- geo helpers ---------- */
+const B32='0123456789bcdefghjkmnpqrstuvwxyz';
+function geohash(lat,lon,p=9){
+  let la=[-90,90],lo=[-180,180],out='',bit=0,ch=0,even=true;
+  while(out.length<p){
+    if(even){const m=(lo[0]+lo[1])/2; if(lon>m){ch=(ch<<1)|1;lo=[m,lo[1]];}else{ch<<=1;lo=[lo[0],m];}}
+    else{const m=(la[0]+la[1])/2; if(lat>m){ch=(ch<<1)|1;la=[m,la[1]];}else{ch<<=1;la=[la[0],m];}}
+    even=!even; if(++bit===5){out+=B32[ch];bit=0;ch=0;}
+  }
+  return out;
+}
+const MI=69.0;
+function bbox(lat,lon,mi){
+  const dLat=mi/MI, dLon=mi/(MI*Math.cos(lat*Math.PI/180));
+  return [lat-dLat,lat+dLat,lon-dLon,lon+dLon];
+}
+
+/* ---------- search ---------- */
+function buildWhere(){
+  const age=+$('#age').value, oow=$('#oow').checked, unk=$('#unk').checked;
+  const w=[];
+  w.push(unk ? `(roof_age_years >= ${age} OR roof_age_years IS NULL)` : `roof_age_years >= ${age}`);
+  if(oow) w.push(`owner_is_out_of_area`);
+  if(pin){
+    const [la0,la1,lo0,lo1]=bbox(pin.lat,pin.lng,+$('#rad').value);
+    // 2D bbox first (cheap, prunes row groups), haversine refines after
+    w.push(`lat BETWEEN ${la0} AND ${la1} AND lon BETWEEN ${lo0} AND ${lo1}`);
+  }
+  return w.join(' AND ');
+}
+function haversineSQL(){
+  if(!pin) return '0';
+  return `3958.8*2*asin(sqrt(pow(sin(radians(lat-(${pin.lat}))/2),2)+
+     cos(radians(${pin.lat}))*cos(radians(lat))*pow(sin(radians(lon-(${pin.lng}))/2),2)))`;
+}
+
+async function runSearch(){
+  $('#search').disabled=true; $('#results').innerHTML='<p class="mut">Querying…</p>';
+  try{
+    const where=buildWhere(), dist=haversineSQL();
+    const rad=+$('#rad').value;
+    const filt = pin ? `WHERE ${where} AND ${dist} <= ${rad}` : `WHERE ${where}`;
+    const total=(await q(`SELECT count(*) c FROM properties ${filt}`))[0].c;
+    const rows=await q(`SELECT parcel_id,situs_address,situs_city,owner_name,owner_state,
+      year_built,roof_age_years,roof_age_basis,owner_is_out_of_area,owner_out_of_area_reason,
+      lat,lon, ${dist} AS dist_mi
+      FROM properties ${filt} ORDER BY roof_age_years DESC NULLS LAST LIMIT 200`);
+    renderResults(rows,total);
+    plot(rows);
+  }catch(e){ $('#results').innerHTML=`<p style="color:var(--err)">${e.message}</p>`; }
+  $('#search').disabled=false;
+}
+
+function tier(r){
+  if(r.roof_age_basis==='PERMIT') return ['b','Tier B · permit-based roof age'];
+  if(r.roof_age_basis==='UNKNOWN'||r.roof_age_years==null) return ['','Unknown roof age'];
+  return ['c','Tier C · proxy: building age'];
+}
+
+function renderResults(rows,total){
+  if(!rows.length){ $('#results').innerHTML='<p class="mut">No matches.</p>'; return; }
+  const h=[`<p class="mut" style="font-size:12px">${fmt(total)} matching parcels${total>rows.length?` · showing ${rows.length}`:''}</p>`];
+  for(const r of rows){
+    const [cls,lbl]=tier(r);
+    h.push(`<div class="row" data-lat="${r.lat}" data-lon="${r.lon}">
+      <b>${r.situs_address||'(no address on file)'}</b>
+      <small>${r.situs_city||''} · parcel ${r.parcel_id}</small>
+      <small>${r.owner_name||'—'} ${r.owner_is_out_of_area?`<span class="pill a">${r.owner_out_of_area_reason}</span>`:''}</small>
+      <small><span class="pill ${cls}">${lbl}</span>
+        ${r.roof_age_years!=null?`${r.roof_age_years} yrs (built ${r.year_built??'?'})`:''}
+        ${pin?` · ${(+r.dist_mi).toFixed(1)} mi`:''}</small></div>`);
+  }
+  $('#results').innerHTML=h.join('');
+  document.querySelectorAll('#results .row').forEach(el=>el.onclick=()=>{
+    map.flyTo({center:[+el.dataset.lon,+el.dataset.lat],zoom:17});
+  });
+}
+
+function plot(rows){
+  const fc={type:'FeatureCollection',features:rows.filter(r=>r.lat).map(r=>({
+    type:'Feature',geometry:{type:'Point',coordinates:[r.lon,r.lat]},
+    properties:{t:r.roof_age_basis==='PERMIT'?2:(r.roof_age_years==null?0:1)}}))};
+  const s=map.getSource('hits');
+  if(s) s.setData(fc);
+}
+
+/* ---------- views ---------- */
+function renderRun(){
+  const c=manifest.coverage||{}, t=manifest.tables.properties;
+  $('#v-run').innerHTML=`
+   <div class="card"><h3>Pipeline run</h3>
+    <div class="kpi">
+      <div><b>${fmt(t.row_count)}</b><span>parcels loaded</span></div>
+      <div><b>${manifest.run_id}</b><span>run id</span></div>
+      <div><b>${(t.bytes/1e6).toFixed(1)} MB</b><span>published Parquet</span></div>
+      <div><b>${t.files.length}</b><span>partition files</span></div>
+    </div>
+    <table style="margin-top:14px">
+      <tr><th>Dataset version</th><td><code>${manifest.dataset_version}</code></td></tr>
+      <tr><th>County</th><td>${manifest.county} (FIPS ${manifest.county_fips}, FDOR CO_NO ${manifest.fdor_co_no})</td></tr>
+      <tr><th>Generated</th><td>${manifest.generated_at}</td></tr>
+      <tr><th>Contract</th><td>v${manifest.contract_version}</td></tr>
+      <tr><th>Partitioned by</th><td><code>${t.partitioned_by}</code></td></tr>
+      <tr><th>Sorted / prune key</th><td><code>${t.sorted_by}</code></td></tr>
+    </table></div>
+   <div class="card"><h3>Roof-age basis coverage</h3>
+     ${bars(c.roof_age_basis)}
+     <p class="mut" style="font-size:12px;margin-top:10px">
+      Roof age falls back to building year where no roofing permit is matched. A building-age
+      proxy is <em>not</em> a roof age — it is labelled Tier C in results and never presented as
+      a measured roof age.</p></div>
+   <div class="card"><h3>Owner-tenure basis coverage</h3>
+     ${bars(c.owner_tenure_basis)}
+     <p class="mut" style="font-size:12px;margin-top:10px">
+      The FDOR statewide layer carries only current-roll-year sales (observed 2024–2025, absent
+      for ~87% of parcels), so it cannot establish long tenure alone. Absence is reported as
+      unknown, never as “owned for 10+ years”.</p></div>`;
+}
+function bars(o){
+  if(!o) return '<p class="mut">n/a</p>';
+  const tot=Object.values(o).reduce((a,b)=>a+b,0);
+  return `<table>${Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
+   `<tr><th>${k}</th><td class="n">${fmt(v)}</td><td style="width:45%">
+     <div class="bar"><i style="width:${(100*v/tot).toFixed(1)}%"></i></div></td>
+    <td class="n mut">${(100*v/tot).toFixed(1)}%</td></tr>`).join('')}</table>`;
+}
+
+function renderSources(){
+  const t=manifest.tables.properties;
+  const src=manifest.sources||[{
+    source_system:'FDOR_CADASTRAL_CENTROIDS_2025',
+    records:t.row_count, status:'loaded',
+    uri:'https://services9.arcgis.com/Gh9awoU677aKree0/ArcGIS/rest/services/Florida_Statewide_Parcel_Centroid_Version/FeatureServer/0'}];
+  $('#v-sources').innerHTML=`
+   <div class="card"><h3>Records by source</h3>
+    <table><tr><th>Source system</th><th class="n">Records</th><th>Status</th><th>Collected</th></tr>
+    ${src.map(s=>`<tr><td><code>${s.source_system}</code></td>
+      <td class="n">${fmt(s.records)}</td><td>${s.status}</td>
+      <td class="mut">${s.collected_at||manifest.generated_at}</td></tr>`).join('')}
+    </table></div>
+   <div class="card"><h3>Provenance</h3>
+    <p class="mut" style="font-size:13px">Every published row carries
+    <code>source_system</code>, <code>source_record_key</code>, <code>source_record_hash</code>,
+    <code>source_artifact_uri</code>, <code>loaded_at</code> and <code>run_id</code>, so any value
+    traces back to the request that produced it.</p>
+    <table><tr><th>Source URI</th></tr>
+    ${src.map(s=>`<tr><td><code>${s.uri}</code></td></tr>`).join('')}</table></div>
+   <div class="card"><h3>Documented source constraints</h3>
+    <table>
+     <tr><th>BCPAO / brevardfl.gov / BASS / DBPR</th><td>Cloudflare-blocked to automated and
+       non-US traffic (HTTP 403). Ingested from a US-hosted runner.</td></tr>
+     <tr><th>Accela Construct API</th><td>Anonymous app disabled; requires a registered App ID.</td></tr>
+     <tr><th>FDOR ArcGIS deep pagination</th><td><code>resultOffset</code> beyond ~172,000 returns
+       “Invalid query parameters”; extraction windows on <code>OBJECTID</code> instead.</td></tr>
+     <tr><th>FDOR sale history</th><td>Current-roll-year sales only — cannot establish tenure.</td></tr>
+    </table></div>`;
+}
+
+function renderIPFS(){
+  const i=manifest.ipfs||{}, t=manifest.tables.properties;
+  const pinned=!!i.root_cid;
+  $('#v-ipfs').innerHTML=`
+   <div class="card"><h3>IPFS artifacts</h3>
+    ${pinned?'':`<p class="mut">Not yet pinned. CIDs are computed locally each run and published
+      here; supplying Filebase credentials pins them and mints the IPNS name.</p>`}
+    <table>
+      <tr><th>Root CID</th><td>${i.root_cid?`<code>${i.root_cid}</code>`:'<span class="mut">pending</span>'}</td></tr>
+      <tr><th>IPNS</th><td>${i.ipns?`<code>${i.ipns}</code>`:'<span class="mut">pending</span>'}</td></tr>
+      <tr><th>Gateway</th><td>${i.root_cid?`<code>https://ipfs.io/ipfs/${i.root_cid}/</code>`:'<span class="mut">—</span>'}</td></tr>
+    </table></div>
+   <div class="card"><h3>Per-table artifacts</h3>
+    <table><tr><th>Table</th><th class="n">Rows</th><th class="n">Bytes</th><th>CID</th></tr>
+    ${Object.entries(manifest.tables).map(([k,v])=>`<tr><td><code>${k}</code></td>
+      <td class="n">${fmt(v.row_count)}</td><td class="n">${fmt(v.bytes)}</td>
+      <td>${v.cid?`<code>${v.cid}</code>`:'<span class="mut">pending</span>'}</td></tr>`).join('')}
+    </table></div>`;
+}
+
+function renderMCP(){
+  $('#v-mcp').innerHTML=`
+   <div class="card"><h3>MCP-ready query surface</h3>
+    <p class="mut" style="font-size:13px">Agents and the roofing CRM read the same published
+    Parquet through typed, read-only tools — no change to the data model.</p>
+    <table><tr><th>Tool</th><th>Signature</th></tr>
+     <tr><td><code>describe_dataset</code></td><td><code>() → {dataset_version, tables, row_counts, cids}</code></td></tr>
+     <tr><td><code>search_properties</code></td><td><code>{center_lat, center_lon, radius_miles, min_roof_age_years?, max_results?}</code></td></tr>
+     <tr><td><code>search_permits</code></td><td><code>{center_lat?, center_lon?, radius_miles?, is_roofing?, is_open?, min_open_years?}</code></td></tr>
+     <tr><td><code>get_property</code></td><td><code>{parcel_id}</code></td></tr>
+     <tr><td><code>get_contractor</code></td><td><code>{entity_id}</code></td></tr>
+     <tr><td><code>get_run_history</code></td><td><code>{limit?}</code></td></tr>
+    </table></div>
+   <div class="card"><h3>Client configuration</h3>
+    <pre style="background:var(--panel2);padding:12px;border-radius:6px;overflow-x:auto;font-size:12px">{
+  "mcpServers": {
+    "brevard-property-intelligence": {
+      "command": "npx",
+      "args": ["-y", "@prismteam/brevard-property-mcp"],
+      "env": { "DATASET_URL": "${location.origin}${location.pathname}data/latest.json" }
+    }
+  }
+}</pre></div>`;
+}
+
+/* ---------- deterministic NL->SQL agent ---------- */
+const CITIES={titusville:[28.6122,-80.8076],melbourne:[28.0836,-80.6081],'palm bay':[28.0345,-80.5887],
+ cocoa:[28.3861,-80.7420],'cocoa beach':[28.3200,-80.6076],rockledge:[28.3502,-80.7256],
+ 'merritt island':[28.5392,-80.6720],'satellite beach':[28.1761,-80.5901],'west melbourne':[28.0722,-80.6534],
+ 'indialantic':[28.0894,-80.5659],'cape canaveral':[28.3922,-80.6077],viera:[28.2489,-80.7195]};
+
+async function agent(text){
+  const t=text.toLowerCase();
+  const out=[];
+  const mAge=t.match(/(\d+)\s*(?:\+|or more)?\s*year/); const age=mAge?+mAge[1]:15;
+  const mRad=t.match(/(\d+(?:\.\d+)?)\s*mile/); const rad=mRad?+mRad[1]:5;
+  let city=null; for(const c in CITIES) if(t.includes(c)) city=c;
+  const oos=/out.of.state|out.of.area|regional owner|absentee/.test(t);
+  const cnt=/how many|count|total/.test(t);
+  const permits=/permit/.test(t);
+
+  if(permits && !manifest.tables.permits){
+    return {text:`Permit data is not in this published snapshot yet (\`${manifest.dataset_version}\`). `+
+      `The permits table is extracted from Accela Citizen Access and will appear in \`latest.json\` `+
+      `once published — I will not guess at permit answers.`, rows:[]};
+  }
+
+  const w=[]; let dist='0';
+  if(oos) w.push('owner_is_out_of_area');
+  w.push(`roof_age_years >= ${age}`);
+  if(city){ const [la,lo]=CITIES[city]; const [a,b,c,d]=bbox(la,lo,rad);
+    w.push(`lat BETWEEN ${a} AND ${b} AND lon BETWEEN ${c} AND ${d}`);
+    dist=`3958.8*2*asin(sqrt(pow(sin(radians(lat-(${la}))/2),2)+cos(radians(${la}))*cos(radians(lat))*pow(sin(radians(lon-(${lo}))/2),2)))`;
+  }
+  const filt=`WHERE ${w.join(' AND ')}${city?` AND ${dist} <= ${rad}`:''}`;
+  const total=(await q(`SELECT count(*) c FROM properties ${filt}`))[0].c;
+  const rows=await q(`SELECT parcel_id,situs_address,situs_city,owner_name,owner_state,
+     year_built,roof_age_years,roof_age_basis,lat,lon,${dist} AS dist_mi
+     FROM properties ${filt} ORDER BY roof_age_years DESC NULLS LAST LIMIT 25`);
+
+  out.push(`**${fmt(total)}** parcels match.`);
+  out.push(`Filters applied: roof age ≥ ${age}y${city?`, within ${rad} mi of ${city}`:''}${oos?', out-of-area owners only':''}.`);
+  if(!cnt && rows.length){
+    out.push(`\nTop matches:`);
+    rows.slice(0,8).forEach(r=>out.push(
+      `• ${r.situs_address||'(no address)'}, ${r.situs_city||''} — ${r.roof_age_years}y `+
+      `(basis: ${r.roof_age_basis}${r.roof_age_basis!=='PERMIT'?', proxy — building age, roof may have been replaced':''})`+
+      `${city?`, ${(+r.dist_mi).toFixed(1)} mi`:''} · parcel \`${r.parcel_id}\``));
+  }
+  out.push(`\n_Source: ${manifest.tables.properties.row_count.toLocaleString()} FDOR Cadastral Centroid records, `+
+    `dataset \`${manifest.dataset_version}\`. Roof age derived from ACT_YR_BLT where no roofing permit is matched._`);
+  return {text:out.join('\n'), rows};
+}
+
+/* ---------- boot ---------- */
+try{
+  boot('Initialising DuckDB-WASM…'); await initDB();
+  boot('Reading dataset manifest…');  await loadManifest();
+  boot('Registering Parquet…');       await registerParquet();
+  const n=(await q('SELECT count(*) c FROM properties'))[0].c;
+  $('#dsv').textContent=manifest.dataset_version;
+  $('#rowcount').textContent=`${fmt(n)} parcels`;
+  renderRun(); renderSources(); renderIPFS(); renderMCP();
+
+  map=new maplibregl.Map({container:'map',style:{version:8,
+    sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      tileSize:256,attribution:'© OpenStreetMap'}},
+    layers:[{id:'osm',type:'raster',source:'osm'}]},
+    center:[-80.72,28.30],zoom:9});
+  map.addControl(new maplibregl.NavigationControl());
+  map.addControl(new maplibregl.GeolocateControl({trackUserLocation:false}));
+  map.on('load',()=>{
+    map.addSource('hits',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    map.addLayer({id:'hits',type:'circle',source:'hits',paint:{
+      'circle-radius':['interpolate',['linear'],['zoom'],9,2.5,16,7],
+      'circle-color':['match',['get','t'],2,'#3fb950',0,'#8b949e','#d29922'],
+      'circle-opacity':.85,'circle-stroke-width':.5,'circle-stroke-color':'#0e1116'}});
+  });
+  map.on('click',e=>{
+    pin=e.lngLat;
+    if(marker) marker.remove();
+    marker=new maplibregl.Marker({color:'#58a6ff'}).setLngLat(pin).addTo(map);
+    $('#pin').textContent=`Pin: ${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}`;
+  });
+
+  $('#rad').oninput=e=>$('#radlbl').textContent=e.target.value;
+  $('#age').oninput=e=>$('#agelbl').textContent=e.target.value;
+  $('#search').onclick=runSearch;
+  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+    b.classList.add('on');
+    const v=$('#v-'+b.dataset.v); v.classList.add('on');
+    if(b.dataset.v==='explore') v.style.display='flex';
+    setTimeout(()=>map.resize(),50);
+  });
+  const say=(who,msg)=>{const c=$('#chat');
+    c.insertAdjacentHTML('beforeend',`<div class="msg ${who}">${msg.replace(/\n/g,'<br>')
+      .replace(/`(.+?)`/g,'<code>$1</code>')
+      .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
+      .replace(/(^|\s)_([^_]+)_(?=\s|$)/g,'$1<span class="mut">$2</span>')}</div>`);
+    c.scrollTop=c.scrollHeight;};
+  $('#ask').onclick=async()=>{
+    const v=$('#q').value.trim(); if(!v) return;
+    say('u','▸ '+v); $('#q').value=''; $('#ask').disabled=true;
+    try{ const r=await agent(v); say('a',r.text); if(r.rows?.length) plot(r.rows); }
+    catch(e){ say('a','Error: '+e.message); }
+    $('#ask').disabled=false;
+  };
+  $('#q').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#ask').click(); });
+
+  $('#boot').remove();
+  runSearch();
+}catch(e){
+  boot('Failed: '+e.message);
+  console.error(e);
+}
+</script>
+</body>
+</html>

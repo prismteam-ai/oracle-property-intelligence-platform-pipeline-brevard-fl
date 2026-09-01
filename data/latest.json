@@ -1,0 +1,72 @@
+{
+  "dataset_version": "2026-09-01.r1",
+  "run_id": "r1",
+  "county": "BREVARD",
+  "county_fips": "12009",
+  "fdor_co_no": 15,
+  "generated_at": "2026-09-01T05:55:01.164144+00:00",
+  "base_url": "https://prismteam-ai.github.io/oracle-property-intelligence-platform-pipeline-brevard-fl/data",
+  "ipfs": {
+    "root_cid": null,
+    "ipns": null
+  },
+  "contract_version": "1.1",
+  "tables": {
+    "properties": {
+      "path": "v/2026-09-01.r1/properties/",
+      "files": [
+        "part-dhyq.parquet",
+        "part-dhyr.parquet",
+        "part-dhyw.parquet",
+        "part-dhyx.parquet",
+        "part-dhyy.parquet",
+        "part-dhyz.parquet",
+        "part-djn2.parquet",
+        "part-djn3.parquet",
+        "part-djn6.parquet",
+        "part-djn7.parquet",
+        "part-djn8.parquet",
+        "part-djn9.parquet",
+        "part-djnd.parquet",
+        "part-djne.parquet"
+      ],
+      "row_count": 347497,
+      "bytes": 20746108,
+      "partitioned_by": "geohash4",
+      "sorted_by": "geohash",
+      "prune_key": "geohash",
+      "schema_version": "1.1.0",
+      "cid": null
+    }
+  },
+  "coverage": {
+    "roof_age_basis": {
+      "ACT_YR_BLT": 273604,
+      "UNKNOWN": 73887,
+      "EFF_YR_BLT": 6
+    },
+    "owner_tenure_basis": {
+      "UNKNOWN_NO_SALE_IN_ROLL": 302205,
+      "FDOR_ROLL_SALE": 45292
+    },
+    "act_yr_blt_decade": {
+      "1850": 1,
+      "1870": 3,
+      "1880": 7,
+      "1890": 9,
+      "1900": 124,
+      "1910": 165,
+      "1920": 747,
+      "1930": 445,
+      "1940": 1182,
+      "1950": 16456,
+      "1960": 37847,
+      "1970": 26003,
+      "1980": 62291,
+      "1990": 39526,
+      "2000": 51162,
+      "2010": 16763,
+      "2020": 20873
+    }
+  }
+}
