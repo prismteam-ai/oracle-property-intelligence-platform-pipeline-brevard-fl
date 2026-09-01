@@ -2,7 +2,7 @@ duckdb==1.5.*
 pyarrow==22.*
 requests==2.32.*
 pandas==2.3.*
-playwright==1.5*
+playwright==1.*
 pyyaml==6.*
 pytest==8.*
 mcp==1.*
