@@ -166,7 +166,11 @@ def search_permits(is_roofing: bool = True, is_open: bool | None = None,
 def get_property(parcel_id: str) -> dict:
     """One parcel by its FDOR PARCEL_ID, with its permit history."""
     con, m = _load()
-    prop = _rows(con, "SELECT * FROM properties WHERE parcel_id = ?", [parcel_id])
+    # loaded_at is TIMESTAMP; cast like every other date column here, or
+    # json.dumps chokes on the raw datetime (found by testing this tool
+    # against the live dataset, not assumed).
+    prop = _rows(con, "SELECT * REPLACE (CAST(loaded_at AS VARCHAR) AS loaded_at) "
+                      "FROM properties WHERE parcel_id = ?", [parcel_id])
     if not prop:
         return {"error": "not found", "parcel_id": parcel_id}
     permits = []
@@ -191,7 +195,12 @@ def get_contractor(entity_id: str) -> dict:
     if "contractors" not in m["tables"]:
         return {"error": "contractors not present in this dataset version",
                 "dataset_version": m["dataset_version"]}
-    rows = _rows(con, "SELECT * FROM contractors WHERE entity_id = ?", [entity_id])
+    # loaded_at/bbb_harvested_at are TIMESTAMP; cast to VARCHAR like every
+    # other date column returned here, or json.dumps chokes on the raw
+    # datetime (the same class of bug already fixed for issued_date below).
+    rows = _rows(con, "SELECT * REPLACE (CAST(loaded_at AS VARCHAR) AS loaded_at, "
+                      "CAST(bbb_harvested_at AS VARCHAR) AS bbb_harvested_at) "
+                      "FROM contractors WHERE entity_id = ?", [entity_id])
     if not rows:
         return {"error": "not found", "entity_id": entity_id}
     permits = _rows(con,
