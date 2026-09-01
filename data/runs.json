@@ -210,5 +210,80 @@
       "The FDOR statewide layer carries only current-roll-year sales, so owner tenure cannot be established from it alone.",
       "Accela permit history begins in 2003; earlier permits are not exposed."
     ]
+  },
+  {
+    "run_id": "r202609011946",
+    "ipfs": {
+      "mode": "local-cid-only",
+      "files": 18,
+      "ipns": null,
+      "sample": {
+        "businesses/businesses.parquet": "bafybeiaqfu2q2oxefb2t4oosi6mwi76734w5psjoiddq6xgfklan4foeaa",
+        "contractors/contractors.parquet": "bafkreieu6phimngldvu7rghtn3u2udj2n6u23scmda3tgm6isnlyedmu5y",
+        "manifest.json": "bafkreiblmm656jhx4b33vzqb3g5pwf4gtzr647g4236xe7dvr3q4zbfp6q"
+      }
+    },
+    "dataset_version": "2026-09-01.r202609011946",
+    "started_at": "2026-09-01T19:46:22.388147+00:00",
+    "finished_at": "2026-09-01T20:08:52.929263+00:00",
+    "records_by_table": {
+      "properties": 347497,
+      "permits": 434643,
+      "contractors": 60,
+      "businesses": 32120
+    },
+    "deltas": {
+      "properties": 0,
+      "permits": 0,
+      "contractors": 60,
+      "businesses": 32120
+    },
+    "sources": [
+      "FDOR_CADASTRAL_CENTROIDS_2025",
+      "ACCELA_ACA_BREVARD",
+      "ACCELA_ACA_BREVARD_CONTRACTOR_DETAIL",
+      "OVERTURE_PLACES"
+    ],
+    "link_stats": {
+      "permits_total": 434643,
+      "permits_matched": 363362,
+      "match_address_city": 344436,
+      "match_address_only": 18926,
+      "parcels_with_permit_roof_age": 58552
+    },
+    "contractor_stats": {
+      "contractors": 60,
+      "permits_with_contractor": 77,
+      "not_found": 3,
+      "extraction": {
+        "source_system": "ACCELA_ACA_BREVARD_CONTRACTOR_DETAIL",
+        "started_at": "2026-09-01T19:46:30.017151+00:00",
+        "finished_at": "2026-09-01T20:08:45.296328+00:00",
+        "requested": 538,
+        "fetched_this_run": 80,
+        "found_this_run": 77,
+        "cached_from_prior_runs": 0,
+        "deferred_to_next_run": 458,
+        "out_path": "/home/runner/work/oracle-property-intelligence-platform-pipeline-brevard-fl/oracle-property-intelligence-platform-pipeline-brevard-fl/data/raw/accela_contractors/contractors.ndjson"
+      }
+    },
+    "business_stats": {
+      "source_system": "OVERTURE_PLACES",
+      "release": "2026-08-19.0",
+      "started_at": "2026-09-01T20:08:45.552714+00:00",
+      "finished_at": "2026-09-01T20:08:51.673864+00:00",
+      "records": 32120,
+      "out_path": "/home/runner/work/oracle-property-intelligence-platform-pipeline-brevard-fl/oracle-property-intelligence-platform-pipeline-brevard-fl/data/raw/overture/places.parquet",
+      "businesses": 32120
+    },
+    "limitations": [
+      "BCPAO, brevardfl.gov, BASS and FL DBPR return HTTP 403 to automated and non-US traffic (Cloudflare); ingestion runs from a US-hosted runner.",
+      "Accela Construct API requires a registered App ID; the public Citizen Access portal is used instead and is the slowest source in the pipeline.",
+      "FDOR ArcGIS rejects resultOffset beyond ~172,000, so extraction windows on OBJECTID rather than paginating.",
+      "The FDOR statewide layer carries only current-roll-year sales, so owner tenure cannot be established from it alone.",
+      "Accela permit history begins in 2003; earlier permits are not exposed.",
+      "Contractor identity is only on each permit's own Accela detail page, not the bulk export; harvested for open roofing permits only (what the demo asks about), not all 400k+ permits, to keep load on the county portal proportional to the need.",
+      "BBB (bbb.org) returns a Cloudflare bot challenge on every request, including robots.txt itself; ratings cannot be harvested at any real scale, so bbb_available=false is the honest value for every contractor rather than a fabricated or guessed score."
+    ]
   }
 ]
