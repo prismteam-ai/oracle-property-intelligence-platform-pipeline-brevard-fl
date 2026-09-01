@@ -98,6 +98,16 @@ def collect_coverage(con: duckdb.DuckDBPyConnection) -> dict:
     cov = {"roof_age_basis": dist("roof_age_basis"),
            "owner_tenure_basis": dist("owner_tenure_basis")}
     try:
+        cov["contractor_coverage"] = dict(con.execute(
+            "SELECT 'open_roofing_permits_with_contractor', count(*) FROM permits "
+            "WHERE is_roofing AND is_open AND contractor_entity_id IS NOT NULL "
+            "UNION ALL "
+            "SELECT 'open_roofing_permits_total', count(*) FROM permits "
+            "WHERE is_roofing AND is_open"
+        ).fetchall())
+    except Exception:
+        cov["contractor_coverage"] = {}
+    try:
         cov["act_yr_blt_decade"] = {str(int(k)): int(v) for k, v in con.execute(
             "SELECT (year_built // 10) * 10 AS d, count(*) FROM properties "
             "WHERE year_built IS NOT NULL GROUP BY 1 ORDER BY 1"
@@ -151,7 +161,7 @@ def publish(con: duckdb.DuckDBPyConnection, run_id: str, dataset_version: str,
     # geohash4 gives ~8 spatially-compact partitions; zip3 gave only 3 and pruned
     # nothing for radius queries (a single county is 1-2 zip3 values).
     spec = {"properties": "geohash4", "permits": None,
-            "contractors": None, "runs": None}
+            "contractors": None, "businesses": None, "runs": None}
 
     tables: dict = {}
     for table, part_col in spec.items():

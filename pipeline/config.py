@@ -38,5 +38,13 @@ BREVARD_CITIES = {
     "MALABAR", "GRANT", "GRANT-VALKARIA", "VALKARIA", "PALM SHORES",
     "MELBOURNE VILLAGE", "MIMS", "SHARPES", "PORT ST JOHN", "VIERA",
     "BAREFOOT BAY", "MICCO", "SCOTTSMOOR", "PATRICK AFB", "PATRICK SFB",
-    "CANAVERAL GROUP", "SEBASTIAN",
+    "CANAVERAL GROUP",
+    # NOTE: "SEBASTIAN" was here on a since-verified-wrong assumption that
+    # South Brevard (Micco/Barefoot Bay) uses it as a USPS mailing city.
+    # Checked directly against real FDOR parcel data: zero Brevard parcels
+    # use PHY_CITY='SEBASTIAN' -- only 'MICCO' and 'BAREFOOT BAY' (both
+    # already listed above). Removed: it was dead weight here and actively
+    # wrong for Overture Places, where it pulled in real Indian River County
+    # businesses (the actual town of Sebastian, FL), confirmed by their
+    # coordinates (lat < 27.86, south of Brevard's true county line).
 }

@@ -40,6 +40,20 @@ Every row carries `source_system`, `source_record_key`, `source_record_hash`,
 `permit_status_normalized`, `is_open`, `issued_date`, `expiration_date`,
 `permit_open_days`, `permit_address`, `permit_lat`, `permit_lon`,
 `geocode_source`, `geocode_confidence`, `contractor_entity_id`.
+**`contractor_entity_id` is only populated for open roofing permits** (~538
+at time of writing) — see Honesty constraints below for why the other
+400k+ permits carry `NULL` here rather than a guess.
+
+**`contractors`** — `entity_id` (PK), `contractor_name(_norm)`,
+`license_number`, `license_type`, `license_status` (currently always
+`UNKNOWN` — not harvested), `contact_email`, `contact_phone`,
+`bbb_available` (BOOLEAN, always `false` — see Honesty constraints),
+`bbb_rating`, `bbb_rating_numeric`, `bbb_source_url`, `bbb_harvested_at`.
+
+**`businesses`** — `entity_id` (PK), `business_name`, `category`,
+`sunbiz_document_number` (always `NULL` — Sunbiz not yet integrated),
+`status`, `registered_agent`, `principal_address`, `city`, `lat`, `lon`,
+`source` (currently always `OVERTURE`).
 
 ## Join keys
 

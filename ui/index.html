@@ -397,10 +397,13 @@ async function renderPermits(){
       count(*) FILTER(WHERE is_open) open, count(*) FILTER(WHERE is_open AND is_roofing) open_roof,
       count(*) FILTER(WHERE is_open AND is_roofing AND permit_open_days >= 1825) stalled,
       count(*) FILTER(WHERE parcel_id IS NOT NULL) matched FROM permits`))[0];
+  const hasContractors = !!manifest.tables.contractors;
   const rows=await q(`SELECT p.permit_number,p.permit_status_raw,p.permit_status_normalized,
       CAST(p.issued_date AS VARCHAR) AS issued_date,p.permit_open_days,p.permit_address,p.permit_type,p.parcel_id,
       p.match_method,p.match_confidence,pr.owner_name
+      ${hasContractors ? ',c.contractor_name,c.bbb_available,c.bbb_rating' : ''}
     FROM permits p LEFT JOIN properties pr USING (parcel_id)
+      ${hasContractors ? 'LEFT JOIN contractors c ON p.contractor_entity_id = c.entity_id' : ''}
     WHERE p.is_open AND p.is_roofing AND p.permit_open_days IS NOT NULL
     ORDER BY p.permit_open_days DESC LIMIT 60`);
   const st=await q(`SELECT permit_status_normalized s, count(*) c FROM permits
@@ -433,7 +436,9 @@ async function renderPermits(){
                                      :'<span class="pill c">active</span>'}</td>
       <td>${r.permit_address||''}</td>
       <td>${r.owner_name||'<span class=mut>unmatched</span>'}</td>
-      <td class="mut">not available</td></tr>`).join('')}
+      <td>${r.contractor_name
+            ? `${r.contractor_name}<br><span class="mut" style="font-size:11px">BBB: ${r.bbb_available?r.bbb_rating:'not available'}</span>`
+            : '<span class="mut">not available</span>'}</td></tr>`).join('')}
     </table>
     <p class="mut" style="font-size:12px;margin-top:8px">
      <b>Stalled</b> (open &gt; 5 years) and <b>active</b> permits are both
@@ -517,16 +522,22 @@ async function agent(text){
     const mYr=t.match(/(\d+)\s*(?:\+|or more)?\s*year/);
     if(mYr && openOnly) w2.push(`permit_open_days >= ${+mYr[1]*365}`);
     const filt2=`WHERE ${w2.join(' AND ')}`;
+    const hasC=!!manifest.tables.contractors;
     const tot=N((await q(`SELECT count(*) c FROM permits ${filt2}`))[0].c);
     const rs=await q(`SELECT permit_number,permit_status_raw,
         CAST(issued_date AS VARCHAR) AS issued_date,permit_open_days,
-        permit_address FROM permits ${filt2}
-        ORDER BY permit_open_days DESC NULLS LAST LIMIT 10`);
+        permit_address ${hasC?',contractor_name,bbb_available,bbb_rating':''}
+      FROM permits ${hasC?'LEFT JOIN contractors ON permits.contractor_entity_id=contractors.entity_id':''}
+      ${filt2}
+      ORDER BY permit_open_days DESC NULLS LAST LIMIT 10`);
     const lines=[`**${fmt(tot)}** ${openOnly?'open ':''}roofing permits match.`];
     rs.forEach(r=>lines.push(`• \`${r.permit_number}\` ${r.permit_address||''} — `+
       `${r.permit_status_raw}, issued ${String(r.issued_date).slice(0,10)}`+
-      `${r.permit_open_days!=null?`, open ${(N(r.permit_open_days)/365).toFixed(1)} years`:''}`));
-    lines.push(`\n_Contractor and BBB rating are not available in this snapshot and are not guessed._`);
+      `${r.permit_open_days!=null?`, open ${(N(r.permit_open_days)/365).toFixed(1)} years`:''}`+
+      `${hasC?` — contractor: ${r.contractor_name?r.contractor_name:'not available'}`+
+              `${r.contractor_name?`, BBB: ${r.bbb_available?r.bbb_rating:'not available'}`:''}`:''}`));
+    if(!hasC) lines.push(`\n_Contractor and BBB rating are not available in this snapshot and are not guessed._`);
+    else lines.push(`\n_BBB ratings are not available: bbb.org blocks automated access even to its own robots.txt, so this is the honest value rather than a guess._`);
     lines.push(`_Source: Accela Citizen Access, dataset \`${manifest.dataset_version}\`._`);
     return {text:lines.join('\n'), rows:[]};
   }

@@ -179,6 +179,30 @@ def get_property(parcel_id: str) -> dict:
 
 
 @mcp.tool()
+def get_contractor(entity_id: str) -> dict:
+    """A contractor by entity_id, with the permits harvested for them.
+
+    bbb_available is always false: bbb.org returns a Cloudflare bot challenge
+    on every request (checked directly, including robots.txt itself), so
+    ratings cannot be harvested at any real scale. This is the honest value,
+    not a fabricated or guessed score.
+    """
+    con, m = _load()
+    if "contractors" not in m["tables"]:
+        return {"error": "contractors not present in this dataset version",
+                "dataset_version": m["dataset_version"]}
+    rows = _rows(con, "SELECT * FROM contractors WHERE entity_id = ?", [entity_id])
+    if not rows:
+        return {"error": "not found", "entity_id": entity_id}
+    permits = _rows(con,
+        "SELECT permit_number, permit_address, permit_status_normalized, "
+        "is_open, CAST(issued_date AS VARCHAR) issued_date "
+        "FROM permits WHERE contractor_entity_id = ? ORDER BY issued_date DESC",
+        [entity_id])
+    return {"dataset_version": m["dataset_version"], "contractor": rows[0], "permits": permits}
+
+
+@mcp.tool()
 def get_run_history(limit: int = 10) -> dict:
     """Pipeline run history: timestamps, record counts, deltas and limitations."""
     _, m = _load()
