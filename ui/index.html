@@ -299,6 +299,7 @@ async function renderRun(){
       The FDOR statewide layer carries only current-roll-year sales (observed 2024–2025, absent
       for ~87% of parcels), so it cannot establish long tenure alone. Absence is reported as
       unknown, never as “owned for 10+ years”.</p></div>`;
+  renderRuns().then(h => { const e = $('#runhist'); if (e) e.innerHTML = h; });
 }
 function bars(o){
   if(!o) return '<p class="mut">n/a</p>';
