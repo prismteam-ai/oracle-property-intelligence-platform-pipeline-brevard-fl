@@ -126,5 +126,47 @@
       "The FDOR statewide layer carries only current-roll-year sales, so owner tenure cannot be established from it alone.",
       "Accela permit history begins in 2003; earlier permits are not exposed."
     ]
+  },
+  {
+    "run_id": "r202609010738",
+    "ipfs": {
+      "mode": "local-cid-only",
+      "files": 16,
+      "ipns": null,
+      "sample": {
+        "manifest.json": "bafkreia7yk2fik4dabhwkj64lwolddjfczkafygc4xp7j54sqeuuq7bsd4",
+        "permits/permits.parquet": "bafybeihugxsjch7t6wg7jdz3xq2hvkytofdpzt7yfadnhx5z3eoxicqs4i",
+        "properties/part-dhyq.parquet": "bafkreigeldb2fblm5swjxpzcbjek2fetpwhfvy22235lxieykovmhwp6u4"
+      }
+    },
+    "dataset_version": "2026-09-01.r202609010738",
+    "started_at": "2026-09-01T07:38:27.647463+00:00",
+    "finished_at": "2026-09-01T07:38:31.737764+00:00",
+    "records_by_table": {
+      "properties": 347497,
+      "permits": 418347
+    },
+    "deltas": {
+      "properties": 0,
+      "permits": 0
+    },
+    "sources": [
+      "FDOR_CADASTRAL_CENTROIDS_2025",
+      "ACCELA_ACA_BREVARD"
+    ],
+    "link_stats": {
+      "permits_total": 418347,
+      "permits_matched": 349532,
+      "match_address_city": 330698,
+      "match_address_only": 18834,
+      "parcels_with_permit_roof_age": 57583
+    },
+    "limitations": [
+      "BCPAO, brevardfl.gov, BASS and FL DBPR return HTTP 403 to automated and non-US traffic (Cloudflare); ingestion runs from a US-hosted runner.",
+      "Accela Construct API requires a registered App ID; the public Citizen Access portal is used instead and is the slowest source in the pipeline.",
+      "FDOR ArcGIS rejects resultOffset beyond ~172,000, so extraction windows on OBJECTID rather than paginating.",
+      "The FDOR statewide layer carries only current-roll-year sales, so owner tenure cannot be established from it alone.",
+      "Accela permit history begins in 2003; earlier permits are not exposed."
+    ]
   }
 ]

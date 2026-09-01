@@ -7,8 +7,31 @@
   "generated_at": "2026-09-01T07:35:27.502565+00:00",
   "base_url": "https://prismteam-ai.github.io/oracle-property-intelligence-platform-pipeline-brevard-fl/data",
   "ipfs": {
-    "root_cid": null,
-    "ipns": null
+    "mode": "local-cid-only",
+    "root_cid": "bafkreidh7z4ljqb6qgnzsyxi7mzmk47afbxuc5s6vli5p4vzvlgkdr5cji",
+    "ipns": null,
+    "buckets": {
+      "open_data": "elephant-oracle-open-data-brevard",
+      "query_tables": "elephant-oracle-query-table-brevard"
+    },
+    "file_cids": {
+      "manifest.json": "bafkreidh7z4ljqb6qgnzsyxi7mzmk47afbxuc5s6vli5p4vzvlgkdr5cji",
+      "permits/permits.parquet": "bafybeie6ac2fkljhfpwg6sthpgmcdckrv3sax7jn4obrgfa77dknogui4a",
+      "properties/part-dhyq.parquet": "bafkreigeqmt75qcwd3x4mi3bgvmssvbf4rxxu2mdo4tiydluekukulo6le",
+      "properties/part-dhyr.parquet": "bafkreibosvl56oltbc66ve5b46shb3pu7h5wpiqcdpneubas5fv4jrvneq",
+      "properties/part-dhyw.parquet": "bafybeiekast2dzvwt4vtwao57u2zftrjc2fl3yxqydcqxhfzeuzsskhz4i",
+      "properties/part-dhyx.parquet": "bafybeifuclftr7365qyhakywfqsheors3r6hszhyqhcwcaslsensph5wza",
+      "properties/part-dhyy.parquet": "bafkreidlnq5bwymcpyx5akmdrx4zsd3j56zeantp7xydqzd6di4pca63me",
+      "properties/part-dhyz.parquet": "bafkreibjayu5hmcxz7rb2b4sfcbuew4aimyjcivt2sjyxmum55mbd53olq",
+      "properties/part-djn2.parquet": "bafkreiaamn3qk5eo3vw2xsf4kdmv2ogat27b3narp6l4e3cvlspv7arn5a",
+      "properties/part-djn3.parquet": "bafkreic4cp6wi6gfcrhuwibpxcsxd6e7bfli75wikmunegz3t7w4d2b424",
+      "properties/part-djn6.parquet": "bafkreiapyb4n6f3wy72cvc5cij2lhk4rzncktd7tisugewoklrwilnkis4",
+      "properties/part-djn7.parquet": "bafybeidewwpwhwbbqmk5i4l6u3wv7srnovrfwv25mmdmuvpyzwhwn4zqx4",
+      "properties/part-djn8.parquet": "bafybeifs5wfcd3flgankcwhb4dpgyye3o466qxj2qpwpjogl7tcphgxut4",
+      "properties/part-djn9.parquet": "bafybeic6leejzlyi4f2d6m2j3fmywp6u5u7pknjb6c4api5ad5krhyaouu",
+      "properties/part-djnd.parquet": "bafybeifg6sris76vk2son7pz7j2buyn5lfx2twmoew7fwdbgotgzeqozmq",
+      "properties/part-djne.parquet": "bafkreiahw3ks7lloat5a3unx5iyzwjmwvd4jzral4eznr2iac3hgyzhheq"
+    }
   },
   "contract_version": "1.1",
   "tables": {
@@ -36,7 +59,23 @@
       "sorted_by": "geohash",
       "prune_key": "geohash",
       "schema_version": "1.1.0",
-      "cid": null
+      "cid": null,
+      "file_cids": {
+        "part-dhyq.parquet": "bafkreigeqmt75qcwd3x4mi3bgvmssvbf4rxxu2mdo4tiydluekukulo6le",
+        "part-dhyr.parquet": "bafkreibosvl56oltbc66ve5b46shb3pu7h5wpiqcdpneubas5fv4jrvneq",
+        "part-dhyw.parquet": "bafybeiekast2dzvwt4vtwao57u2zftrjc2fl3yxqydcqxhfzeuzsskhz4i",
+        "part-dhyx.parquet": "bafybeifuclftr7365qyhakywfqsheors3r6hszhyqhcwcaslsensph5wza",
+        "part-dhyy.parquet": "bafkreidlnq5bwymcpyx5akmdrx4zsd3j56zeantp7xydqzd6di4pca63me",
+        "part-dhyz.parquet": "bafkreibjayu5hmcxz7rb2b4sfcbuew4aimyjcivt2sjyxmum55mbd53olq",
+        "part-djn2.parquet": "bafkreiaamn3qk5eo3vw2xsf4kdmv2ogat27b3narp6l4e3cvlspv7arn5a",
+        "part-djn3.parquet": "bafkreic4cp6wi6gfcrhuwibpxcsxd6e7bfli75wikmunegz3t7w4d2b424",
+        "part-djn6.parquet": "bafkreiapyb4n6f3wy72cvc5cij2lhk4rzncktd7tisugewoklrwilnkis4",
+        "part-djn7.parquet": "bafybeidewwpwhwbbqmk5i4l6u3wv7srnovrfwv25mmdmuvpyzwhwn4zqx4",
+        "part-djn8.parquet": "bafybeifs5wfcd3flgankcwhb4dpgyye3o466qxj2qpwpjogl7tcphgxut4",
+        "part-djn9.parquet": "bafybeic6leejzlyi4f2d6m2j3fmywp6u5u7pknjb6c4api5ad5krhyaouu",
+        "part-djnd.parquet": "bafybeifg6sris76vk2son7pz7j2buyn5lfx2twmoew7fwdbgotgzeqozmq",
+        "part-djne.parquet": "bafkreiahw3ks7lloat5a3unx5iyzwjmwvd4jzral4eznr2iac3hgyzhheq"
+      }
     },
     "permits": {
       "path": "v/2026-09-01.r202609010735/permits/",
@@ -49,7 +88,10 @@
       "sorted_by": null,
       "prune_key": null,
       "schema_version": "1.1.0",
-      "cid": null
+      "cid": "bafybeie6ac2fkljhfpwg6sthpgmcdckrv3sax7jn4obrgfa77dknogui4a",
+      "file_cids": {
+        "permits.parquet": "bafybeie6ac2fkljhfpwg6sthpgmcdckrv3sax7jn4obrgfa77dknogui4a"
+      }
     }
   },
   "coverage": {

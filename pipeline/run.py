@@ -94,8 +94,14 @@ def run(dataset_version: str | None = None, run_id: str | None = None) -> dict:
     (C.DATA / "latest.json").write_text(json.dumps(manifest, indent=2))
     (C.DATA / "v" / dataset_version / "manifest.json").write_text(json.dumps(manifest, indent=2))
 
+    # CIDs are part of publishing, not an afterthought: running it separately
+    # meant a re-run could leave latest.json without them.
+    from pipeline.publish.ipfs import publish as publish_ipfs
+    ipfs_result = publish_ipfs()
+
     record = {
         "run_id": run_id,
+        "ipfs": ipfs_result,
         "dataset_version": dataset_version,
         "started_at": started.isoformat(),
         "finished_at": datetime.now(timezone.utc).isoformat(),
