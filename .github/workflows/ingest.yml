@@ -30,6 +30,15 @@ jobs:
   ingest:
     runs-on: ubuntu-latest
     timeout-minutes: 330     # under the 6h ceiling, with headroom
+    # Plain `bash -e` does NOT fail a `cmd | tee file` when `cmd` crashes --
+    # the pipeline's exit status is `tee`'s (always 0), not `cmd`'s. This bit
+    # us for real: pipeline.run crashed (a missing env var below), but the
+    # step still reported success and the job sailed through to a green
+    # checkmark on stale data. `pipefail` makes the whole pipe fail when any
+    # part of it does.
+    defaults:
+      run:
+        shell: bash --noprofile --norc -eo pipefail {0}
     steps:
       - uses: actions/checkout@v4
 
@@ -70,6 +79,8 @@ jobs:
         continue-on-error: true      # a portal outage must not sink the whole run
 
       - name: Transform, reconcile and publish
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.pw-browsers
         run: ./.venv/bin/python -m pipeline.run | tee /tmp/run.json
 
       - name: Publish artifacts to IPFS (Filebase)
