@@ -7,6 +7,7 @@ min/max stats let DuckDB skip most row groups without downloading them.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,10 +19,29 @@ from pipeline import config as C
 # Small row groups so a radius query's byte-range reads stay tight. Combined with
 # geohash ordering, lat/lon min/max stats let DuckDB skip most groups.
 ROW_GROUP_SIZE = 10_000
-PAGES_BASE_URL_DEFAULT = (
-    "https://prismteam-ai.github.io/"
-    "oracle-property-intelligence-platform-pipeline-brevard-fl/data"
-)
+
+
+def _default_pages_base_url() -> str:
+    """The Pages URL this run will actually deploy to.
+
+    Derived from GITHUB_REPOSITORY (Actions sets this to "owner/repo"
+    automatically) so a fork publishes a manifest pointing at itself, not
+    at whatever repo the code happened to originate from. An explicit
+    PAGES_BASE_URL env var wins outright, for a custom domain or other
+    override; a hardcoded fallback covers local/dev runs outside Actions.
+    """
+    if override := os.environ.get("PAGES_BASE_URL"):
+        return override.rstrip("/")
+    if repo := os.environ.get("GITHUB_REPOSITORY"):
+        owner, _, name = repo.partition("/")
+        return f"https://{owner}.github.io/{name}/data"
+    return (
+        "https://prismteam-ai.github.io/"
+        "oracle-property-intelligence-platform-pipeline-brevard-fl/data"
+    )
+
+
+PAGES_BASE_URL_DEFAULT = _default_pages_base_url()
 
 
 def write_table(con: duckdb.DuckDBPyConnection, table: str, out_dir: Path,
