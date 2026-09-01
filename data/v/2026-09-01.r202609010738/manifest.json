@@ -7,15 +7,15 @@
   "generated_at": "2026-09-01T07:38:31.708640+00:00",
   "base_url": "https://prismteam-ai.github.io/oracle-property-intelligence-platform-pipeline-brevard-fl/data",
   "ipfs": {
-    "mode": "local-cid-only",
-    "root_cid": "bafkreiaimbbgiv64upcuk7qa65rruj2je6cz2atnrze6gx322lieluqafm",
-    "ipns": null,
+    "mode": "filebase-pinned",
+    "root_cid": "bafkreig6fjmhatk4fasntrunmptdtc5mshpv7aesdsduzp7ycrle672rpi",
+    "ipns": "k51qzi5uqu5di89mzryklqh4d87wwzglo5wlftiafp9x3265rw2tqooguuaq27",
     "buckets": {
       "open_data": "elephant-oracle-open-data-brevard/open-data/",
       "query_tables": "elephant-oracle-open-data-brevard/query-tables/"
     },
     "file_cids": {
-      "manifest.json": "bafkreiaimbbgiv64upcuk7qa65rruj2je6cz2atnrze6gx322lieluqafm",
+      "manifest.json": "bafkreig6fjmhatk4fasntrunmptdtc5mshpv7aesdsduzp7ycrle672rpi",
       "permits/permits.parquet": "bafybeihugxsjch7t6wg7jdz3xq2hvkytofdpzt7yfadnhx5z3eoxicqs4i",
       "properties/part-dhyq.parquet": "bafkreigeldb2fblm5swjxpzcbjek2fetpwhfvy22235lxieykovmhwp6u4",
       "properties/part-dhyr.parquet": "bafkreiflrixnj4tojs3t5p3wfk7vspcjyrzogrlydxkqxzwiqtedztlciy",
