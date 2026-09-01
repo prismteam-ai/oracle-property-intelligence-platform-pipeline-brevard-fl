@@ -3,3 +3,5 @@ pyarrow==22.*
 requests==2.32.*
 pandas==2.3.*
 playwright==1.5*
+pyyaml==6.*
+pytest==8.*

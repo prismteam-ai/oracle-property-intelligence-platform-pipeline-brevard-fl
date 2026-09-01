@@ -84,6 +84,7 @@
     <button data-v="run">Pipeline Run</button>
     <button data-v="sources">Sources</button>
     <button data-v="ipfs">IPFS</button>
+    <button data-v="permits">Permits</button>
     <button data-v="agent">Agent</button>
     <button data-v="mcp">MCP</button>
   </nav>
@@ -114,6 +115,8 @@
   <div id="v-ipfs" class="view"></div>
 
   <!-- AGENT -->
+  <div id="v-permits" class="view"></div>
+
   <div id="v-agent" class="view">
     <div class="card" style="max-width:860px">
       <h3>Natural-language agent</h3>
@@ -140,6 +143,7 @@ import maplibregl from 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/+esm';
 const $ = s => document.querySelector(s);
 const boot = m => { const e=$('#bootmsg'); if(e) e.textContent=m; };
 const fmt = n => (n??0).toLocaleString();
+const N = v => v==null ? null : Number(v);   // DuckDB returns BigInt for 64-bit ints
 
 // data lives beside the app; ?base= lets the CRM or a reviewer repoint at IPFS
 const params = new URLSearchParams(location.search);
@@ -165,12 +169,13 @@ async function loadManifest(){
 }
 
 async function registerParquet(){
-  const t = manifest.tables.properties;
-  const urls = t.files.map(f => `${new URL(BASE, location.href).href.replace(/\/$/,'')}/${t.path}${f}`);
-  // httpfs range-reads each file; row-group stats on `geohash` do the pruning
-  const list = urls.map(u => `'${u}'`).join(',');
-  await con.query(`CREATE OR REPLACE VIEW properties AS SELECT * FROM read_parquet([${list}])`);
-  return urls;
+  const root = new URL(BASE, location.href).href.replace(/\/$/,'');
+  for(const [name,t] of Object.entries(manifest.tables)){
+    const list = t.files.map(f => `'${root}/${t.path}${f}'`).join(',');
+    // httpfs range-reads each file; row-group stats on `geohash` do the pruning
+    await con.query(`CREATE OR REPLACE VIEW ${name} AS SELECT * FROM read_parquet([${list}])`);
+  }
+  return Object.keys(manifest.tables);
 }
 
 const q = async sql => (await con.query(sql)).toArray().map(r => r.toJSON());
@@ -217,7 +222,7 @@ async function runSearch(){
     const where=buildWhere(), dist=haversineSQL();
     const rad=+$('#rad').value;
     const filt = pin ? `WHERE ${where} AND ${dist} <= ${rad}` : `WHERE ${where}`;
-    const total=(await q(`SELECT count(*) c FROM properties ${filt}`))[0].c;
+    const total=N((await q(`SELECT count(*) c FROM properties ${filt}`))[0].c);
     const rows=await q(`SELECT parcel_id,situs_address,situs_city,owner_name,owner_state,
       year_built,roof_age_years,roof_age_basis,owner_is_out_of_area,owner_out_of_area_reason,
       lat,lon, ${dist} AS dist_mi
@@ -378,6 +383,57 @@ function renderMCP(){
 }</pre></div>`;
 }
 
+
+async function renderPermits(){
+  const el=$('#v-permits');
+  if(!manifest.tables.permits){
+    el.innerHTML='<div class="card"><h3>Permits</h3><p class="mut">Not in this snapshot yet.</p></div>';
+    return;
+  }
+  const k=(await q(`SELECT count(*) total, count(*) FILTER(WHERE is_roofing) roofing,
+      count(*) FILTER(WHERE is_open) open, count(*) FILTER(WHERE is_open AND is_roofing) open_roof,
+      count(*) FILTER(WHERE parcel_id IS NOT NULL) matched FROM permits`))[0];
+  const rows=await q(`SELECT p.permit_number,p.permit_status_raw,p.permit_status_normalized,
+      CAST(p.issued_date AS VARCHAR) AS issued_date,p.permit_open_days,p.permit_address,p.permit_type,p.parcel_id,
+      p.match_method,p.match_confidence,pr.owner_name
+    FROM permits p LEFT JOIN properties pr USING (parcel_id)
+    WHERE p.is_open AND p.is_roofing AND p.permit_open_days IS NOT NULL
+    ORDER BY p.permit_open_days DESC LIMIT 60`);
+  const st=await q(`SELECT permit_status_normalized s, count(*) c FROM permits
+      GROUP BY 1 ORDER BY c DESC`);
+  el.innerHTML=`
+   <div class="card"><h3>Permit coverage</h3>
+    <div class="kpi">
+      <div><b>${fmt(k.total)}</b><span>permits loaded</span></div>
+      <div><b>${fmt(k.roofing)}</b><span>roofing permits</span></div>
+      <div><b>${fmt(k.open)}</b><span>currently open</span></div>
+      <div><b>${fmt(k.open_roof)}</b><span>open roofing permits</span></div>
+      <div><b>${fmt(k.matched)}</b><span>matched to a parcel</span></div>
+    </div></div>
+   <div class="card"><h3>Status normalisation</h3>
+    <table><tr><th>Normalised</th><th class="n">Permits</th></tr>
+    ${st.map(r=>`<tr><td><code>${r.s}</code></td><td class="n">${fmt(r.c)}</td></tr>`).join('')}</table>
+    <p class="mut" style="font-size:12px;margin-top:8px">Raw status is preserved verbatim in
+     <code>permit_status_raw</code>; the portal spans two eras with differing vocabularies
+     (<code>FINALED</code> vs <code>Final</code>) and one misspelling.</p></div>
+   <div class="card"><h3>Open roofing permits — longest open first</h3>
+    <table><tr><th>Permit</th><th>Status</th><th>Issued</th><th class="n">Open</th>
+      <th>Address</th><th>Owner</th><th>Contractor / BBB</th></tr>
+    ${rows.map(r=>`<tr>
+      <td><code>${r.permit_number}</code></td>
+      <td>${r.permit_status_raw}</td>
+      <td>${String(r.issued_date).slice(0,10)}</td>
+      <td class="n"><b>${(N(r.permit_open_days)/365).toFixed(1)}y</b></td>
+      <td>${r.permit_address||''}</td>
+      <td>${r.owner_name||'<span class=mut>unmatched</span>'}</td>
+      <td class="mut">not available</td></tr>`).join('')}
+    </table>
+    <p class="mut" style="font-size:12px;margin-top:8px">Contractor identity and BBB rating are
+     published only where genuinely harvested; where absent the cell reads
+     &ldquo;not available&rdquo; rather than showing an invented value for a named business.</p>
+   </div>`;
+}
+
 /* ---------- deterministic NL->SQL agent ---------- */
 const CITIES={titusville:[28.6122,-80.8076],melbourne:[28.0836,-80.6081],'palm bay':[28.0345,-80.5887],
  cocoa:[28.3861,-80.7420],'cocoa beach':[28.3200,-80.6076],rockledge:[28.3502,-80.7256],
@@ -394,6 +450,25 @@ async function agent(text){
   const cnt=/how many|count|total/.test(t);
   const permits=/permit/.test(t);
 
+  if(permits && manifest.tables.permits){
+    const openOnly=/open|outstanding|still/.test(t);
+    const w2=['is_roofing']; if(openOnly) w2.push('is_open');
+    const mYr=t.match(/(\d+)\s*(?:\+|or more)?\s*year/);
+    if(mYr && openOnly) w2.push(`permit_open_days >= ${+mYr[1]*365}`);
+    const filt2=`WHERE ${w2.join(' AND ')}`;
+    const tot=N((await q(`SELECT count(*) c FROM permits ${filt2}`))[0].c);
+    const rs=await q(`SELECT permit_number,permit_status_raw,
+        CAST(issued_date AS VARCHAR) AS issued_date,permit_open_days,
+        permit_address FROM permits ${filt2}
+        ORDER BY permit_open_days DESC NULLS LAST LIMIT 10`);
+    const lines=[`**${fmt(tot)}** ${openOnly?'open ':''}roofing permits match.`];
+    rs.forEach(r=>lines.push(`• \`${r.permit_number}\` ${r.permit_address||''} — `+
+      `${r.permit_status_raw}, issued ${String(r.issued_date).slice(0,10)}`+
+      `${r.permit_open_days!=null?`, open ${(N(r.permit_open_days)/365).toFixed(1)} years`:''}`));
+    lines.push(`\n_Contractor and BBB rating are not available in this snapshot and are not guessed._`);
+    lines.push(`_Source: Accela Citizen Access, dataset \`${manifest.dataset_version}\`._`);
+    return {text:lines.join('\n'), rows:[]};
+  }
   if(permits && !manifest.tables.permits){
     return {text:`Permit data is not in this published snapshot yet (\`${manifest.dataset_version}\`). `+
       `The permits table is extracted from Accela Citizen Access and will appear in \`latest.json\` `+
@@ -408,7 +483,7 @@ async function agent(text){
     dist=`3958.8*2*asin(sqrt(pow(sin(radians(lat-(${la}))/2),2)+cos(radians(${la}))*cos(radians(lat))*pow(sin(radians(lon-(${lo}))/2),2)))`;
   }
   const filt=`WHERE ${w.join(' AND ')}${city?` AND ${dist} <= ${rad}`:''}`;
-  const total=(await q(`SELECT count(*) c FROM properties ${filt}`))[0].c;
+  const total=N((await q(`SELECT count(*) c FROM properties ${filt}`))[0].c);
   const rows=await q(`SELECT parcel_id,situs_address,situs_city,owner_name,owner_state,
      year_built,roof_age_years,roof_age_basis,lat,lon,${dist} AS dist_mi
      FROM properties ${filt} ORDER BY roof_age_years DESC NULLS LAST LIMIT 25`);
@@ -432,7 +507,7 @@ try{
   boot('Initialising DuckDB-WASM…'); await initDB();
   boot('Reading dataset manifest…');  await loadManifest();
   boot('Registering Parquet…');       await registerParquet();
-  const n=(await q('SELECT count(*) c FROM properties'))[0].c;
+  const n=N((await q('SELECT count(*) c FROM properties'))[0].c);
   $('#dsv').textContent=manifest.dataset_version;
   $('#rowcount').textContent=`${fmt(n)} parcels`;
   renderRun(); renderSources(); renderIPFS(); renderMCP();
@@ -467,6 +542,12 @@ try{
     b.classList.add('on');
     const v=$('#v-'+b.dataset.v); v.classList.add('on');
     if(b.dataset.v==='explore') v.style.display='flex';
+    if(b.dataset.v==='permits' && !v.dataset.done){
+      v.dataset.done='1';
+      v.innerHTML='<div class="card"><p class="mut">Querying permits…</p></div>';
+      renderPermits().catch(e=>v.innerHTML=
+        `<div class="card"><p style="color:var(--err)">${e.message}</p></div>`);
+    }
     setTimeout(()=>map.resize(),50);
   });
   const say=(who,msg)=>{const c=$('#chat');

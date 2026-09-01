@@ -49,8 +49,13 @@ def write_table(con: duckdb.DuckDBPyConnection, table: str, out_dir: Path,
         n = con.execute(f"SELECT count(*) FROM {table} {where}").fetchone()[0]
         if n == 0:
             continue
+        # only the geospatially sorted tables carry the internal _geohash column
+        has_gh = con.execute(
+            "SELECT count(*) FROM duckdb_columns() "
+            "WHERE table_name = ? AND column_name = '_geohash'", [table]).fetchone()[0]
+        sel = "SELECT * RENAME (_geohash AS geohash)" if has_gh else "SELECT *"
         con.execute(f"""
-            COPY (SELECT * RENAME (_geohash AS geohash) FROM {table} {where})
+            COPY ({sel} FROM {table} {where})
             TO '{target}' (FORMAT PARQUET, COMPRESSION ZSTD,
                            ROW_GROUP_SIZE {ROW_GROUP_SIZE})
         """)
@@ -103,7 +108,8 @@ def publish(con: duckdb.DuckDBPyConnection, run_id: str, dataset_version: str,
     vdir = data_dir / "v" / dataset_version
     # geohash4 gives ~8 spatially-compact partitions; zip3 gave only 3 and pruned
     # nothing for radius queries (a single county is 1-2 zip3 values).
-    spec = {"properties": "geohash4"}   # more tables land in Phase 3
+    spec = {"properties": "geohash4", "permits": None,
+            "contractors": None, "runs": None}
 
     tables: dict = {}
     for table, part_col in spec.items():
@@ -118,8 +124,8 @@ def publish(con: duckdb.DuckDBPyConnection, run_id: str, dataset_version: str,
             "row_count": sum(f["rows"] for f in files),
             "bytes": sum(f["bytes"] for f in files),
             "partitioned_by": part_col,
-            "sorted_by": "geohash",
-            "prune_key": "geohash",  # non-overlapping row-group stats by construction
+            "sorted_by": "geohash" if part_col else None,
+            "prune_key": "geohash" if part_col else None,
             "schema_version": "1.1.0",
             "cid": None,
         }

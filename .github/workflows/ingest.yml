@@ -1,0 +1,121 @@
+name: Ingest and publish
+
+# Runners are US-hosted, which is load-bearing: Brevard's own portals (BCPAO,
+# brevardfl.gov, BASS) and Florida DBPR return HTTP 403 to non-US traffic, so
+# ingestion cannot run from a developer laptop outside the US.
+on:
+  schedule:
+    - cron: '17 6 * * *'        # daily incremental refresh
+  workflow_dispatch:
+    inputs:
+      full_refresh:
+        description: 'Discard cached raw payloads and re-extract everything'
+        type: boolean
+        default: false
+      permit_years:
+        description: 'Permit years to (re)fetch, e.g. "2024 2025 2026". Blank = recent window.'
+        type: string
+        default: ''
+
+permissions:
+  contents: write            # commit refreshed artifacts
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ingest
+  cancel-in-progress: false  # never interrupt a partially-written dataset
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330     # under the 6h ceiling, with headroom
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m venv .venv
+          ./.venv/bin/python -m pip install --upgrade pip
+          ./.venv/bin/python -m pip install -r requirements.txt
+
+      - name: Install Chromium for the Accela portal
+        run: PLAYWRIGHT_BROWSERS_PATH="$PWD/.pw-browsers" ./.venv/bin/python -m playwright install --with-deps chromium
+
+      # Raw payloads are cached so a daily run re-fetches only what changed.
+      # A full_refresh dispatch skips restore, forcing a clean extraction.
+      - name: Restore raw payload cache
+        if: ${{ !inputs.full_refresh }}
+        uses: actions/cache/restore@v4
+        with:
+          path: data/raw
+          key: raw-${{ github.run_id }}
+          restore-keys: raw-
+
+      - name: Confirm egress is US (sources geo-block otherwise)
+        run: curl -s https://ipinfo.io/json | tee /tmp/egress.json | python -c "import json,sys; d=json.load(sys.stdin); print('egress:', d.get('country'), d.get('org')); sys.exit(0 if d.get('country')=='US' else 1)"
+
+      - name: Extract — FDOR parcel spine
+        run: ./.venv/bin/python -m pipeline.sources.fdor | tee /tmp/fdor.json
+
+      - name: Extract — Accela permits
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.pw-browsers
+        run: ./.venv/bin/python -m pipeline.sources.accela ${{ inputs.permit_years }} | tee /tmp/accela.json
+        continue-on-error: true      # a portal outage must not sink the whole run
+
+      - name: Transform, reconcile and publish
+        run: ./.venv/bin/python -m pipeline.run | tee /tmp/run.json
+
+      - name: Publish artifacts to IPFS (Filebase)
+        env:
+          FILEBASE_KEY: ${{ secrets.FILEBASE_KEY }}
+          FILEBASE_SECRET: ${{ secrets.FILEBASE_SECRET }}
+        run: |
+          if [ -n "$FILEBASE_KEY" ]; then
+            ./.venv/bin/python -m pipeline.publish.ipfs
+          else
+            echo "::notice::FILEBASE_KEY not set — CIDs computed locally, pinning skipped"
+            ./.venv/bin/python -m pipeline.publish.ipfs --dry-run
+          fi
+
+      - name: Save raw payload cache
+        uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: data/raw
+          key: raw-${{ github.run_id }}
+
+      - name: Commit refreshed artifacts
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "no dataset change this run"
+          else
+            git commit -m "data: refresh $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
+            git push
+          fi
+
+      - name: Assemble site
+        run: ./.venv/bin/python -m pipeline.publish.site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: ingest
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
