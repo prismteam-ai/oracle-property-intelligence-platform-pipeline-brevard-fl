@@ -1,42 +1,19 @@
 {
-  "dataset_version": "2026-09-01.r202609010623",
-  "run_id": "r202609010623",
+  "dataset_version": "2026-09-01.r202609010735",
+  "run_id": "r202609010735",
   "county": "BREVARD",
   "county_fips": "12009",
   "fdor_co_no": 15,
-  "generated_at": "2026-09-01T06:23:45.031130+00:00",
+  "generated_at": "2026-09-01T07:35:27.502565+00:00",
   "base_url": "https://prismteam-ai.github.io/oracle-property-intelligence-platform-pipeline-brevard-fl/data",
   "ipfs": {
-    "mode": "local-cid-only",
-    "root_cid": "bafkreietwh2h6vl7wdvv5hl44rsfpw66rz4rhdkfor4if7shicwiworkqq",
-    "ipns": null,
-    "buckets": {
-      "open_data": "elephant-oracle-open-data-brevard",
-      "query_tables": "elephant-oracle-query-table-brevard"
-    },
-    "file_cids": {
-      "manifest.json": "bafkreietwh2h6vl7wdvv5hl44rsfpw66rz4rhdkfor4if7shicwiworkqq",
-      "permits/permits.parquet": "bafybeiaumsk33d67yhh2pbqj5k5lyfqrcjid4jxlqb4h5pxbz7ox435yt4",
-      "properties/part-dhyq.parquet": "bafkreiexy5tphtyo3zcsh67wjo73vgt3qsl2kqwfdkyercqjehqhcx3vl4",
-      "properties/part-dhyr.parquet": "bafkreids4ffoij3qfw5o2lnh4t4w67t3dcosz4ixllb3s77ldtlnsb2d6a",
-      "properties/part-dhyw.parquet": "bafybeicwjzqcjyby63bo6mky5mfuxvxkjm4vy75dmtm7gkrwrr4oesnc4q",
-      "properties/part-dhyx.parquet": "bafybeihxnqngblm476npku2rx5kenvyra56rq773d4gusg663dmscstuqa",
-      "properties/part-dhyy.parquet": "bafkreihqdmchod62itpovqnf45jp5tjprsjjp7ax44ptfltgrsc55augni",
-      "properties/part-dhyz.parquet": "bafkreibsfec2rsjycp57akq5ecaeau76vdlr2w2ivm3vbvh5pbbokwarg4",
-      "properties/part-djn2.parquet": "bafkreiexmewgbfg6ttokvtsy3wlbmw4mfyw7dgvkp475py2gtt7w6prkny",
-      "properties/part-djn3.parquet": "bafkreiagvm26m64fbkuhqfk6lu56ahjnzvpobhkdrwuzsrxiyfcctdj6ru",
-      "properties/part-djn6.parquet": "bafkreifcdd3f5coj7z2lrlgu3gmdlghimpuwqf5eyogwdpxtbbwlv2pf3a",
-      "properties/part-djn7.parquet": "bafybeigkgtdjhew5wigbbankctrm6a2au25mgt6bofrmv6wbndez3nrbge",
-      "properties/part-djn8.parquet": "bafybeiccozej3j5mwpm6dm4rxuukjjjpuy3m3oeadkiibcbyk3rfebc2km",
-      "properties/part-djn9.parquet": "bafybeiaca7lvgu2lakkddjua65g6rinjvwug4ml3narufoss4nxyw6zfqy",
-      "properties/part-djnd.parquet": "bafybeiazu6mgjqmmm54mlefbdvdyvxryuir7utusrhtwyaoameocj6cafu",
-      "properties/part-djne.parquet": "bafkreiakspyd2hldxhahch5mxydnrciyqa7ttfv2itq6zp3veobqkb22vy"
-    }
+    "root_cid": null,
+    "ipns": null
   },
   "contract_version": "1.1",
   "tables": {
     "properties": {
-      "path": "v/2026-09-01.r202609010623/properties/",
+      "path": "v/2026-09-01.r202609010735/properties/",
       "files": [
         "part-dhyq.parquet",
         "part-dhyr.parquet",
@@ -54,51 +31,32 @@
         "part-djne.parquet"
       ],
       "row_count": 347497,
-      "bytes": 20844167,
+      "bytes": 20807976,
       "partitioned_by": "geohash4",
       "sorted_by": "geohash",
       "prune_key": "geohash",
       "schema_version": "1.1.0",
-      "cid": null,
-      "file_cids": {
-        "part-dhyq.parquet": "bafkreiexy5tphtyo3zcsh67wjo73vgt3qsl2kqwfdkyercqjehqhcx3vl4",
-        "part-dhyr.parquet": "bafkreids4ffoij3qfw5o2lnh4t4w67t3dcosz4ixllb3s77ldtlnsb2d6a",
-        "part-dhyw.parquet": "bafybeicwjzqcjyby63bo6mky5mfuxvxkjm4vy75dmtm7gkrwrr4oesnc4q",
-        "part-dhyx.parquet": "bafybeihxnqngblm476npku2rx5kenvyra56rq773d4gusg663dmscstuqa",
-        "part-dhyy.parquet": "bafkreihqdmchod62itpovqnf45jp5tjprsjjp7ax44ptfltgrsc55augni",
-        "part-dhyz.parquet": "bafkreibsfec2rsjycp57akq5ecaeau76vdlr2w2ivm3vbvh5pbbokwarg4",
-        "part-djn2.parquet": "bafkreiexmewgbfg6ttokvtsy3wlbmw4mfyw7dgvkp475py2gtt7w6prkny",
-        "part-djn3.parquet": "bafkreiagvm26m64fbkuhqfk6lu56ahjnzvpobhkdrwuzsrxiyfcctdj6ru",
-        "part-djn6.parquet": "bafkreifcdd3f5coj7z2lrlgu3gmdlghimpuwqf5eyogwdpxtbbwlv2pf3a",
-        "part-djn7.parquet": "bafybeigkgtdjhew5wigbbankctrm6a2au25mgt6bofrmv6wbndez3nrbge",
-        "part-djn8.parquet": "bafybeiccozej3j5mwpm6dm4rxuukjjjpuy3m3oeadkiibcbyk3rfebc2km",
-        "part-djn9.parquet": "bafybeiaca7lvgu2lakkddjua65g6rinjvwug4ml3narufoss4nxyw6zfqy",
-        "part-djnd.parquet": "bafybeiazu6mgjqmmm54mlefbdvdyvxryuir7utusrhtwyaoameocj6cafu",
-        "part-djne.parquet": "bafkreiakspyd2hldxhahch5mxydnrciyqa7ttfv2itq6zp3veobqkb22vy"
-      }
+      "cid": null
     },
     "permits": {
-      "path": "v/2026-09-01.r202609010623/permits/",
+      "path": "v/2026-09-01.r202609010735/permits/",
       "files": [
         "permits.parquet"
       ],
-      "row_count": 293744,
-      "bytes": 13212620,
+      "row_count": 418347,
+      "bytes": 19190175,
       "partitioned_by": null,
       "sorted_by": null,
       "prune_key": null,
       "schema_version": "1.1.0",
-      "cid": "bafybeiaumsk33d67yhh2pbqj5k5lyfqrcjid4jxlqb4h5pxbz7ox435yt4",
-      "file_cids": {
-        "permits.parquet": "bafybeiaumsk33d67yhh2pbqj5k5lyfqrcjid4jxlqb4h5pxbz7ox435yt4"
-      }
+      "cid": null
     }
   },
   "coverage": {
     "roof_age_basis": {
-      "ACT_YR_BLT": 230456,
-      "UNKNOWN": 73795,
-      "PERMIT": 43240,
+      "ACT_YR_BLT": 216136,
+      "UNKNOWN": 73772,
+      "PERMIT": 57583,
       "EFF_YR_BLT": 6
     },
     "owner_tenure_basis": {
@@ -125,6 +83,11 @@
       "2020": 20873
     }
   },
+  "pruned_versions": [
+    "2026-09-01.r202609010623",
+    "2026-09-01.r202609010603",
+    "2026-09-01.r1"
+  ],
   "sources": [
     {
       "source_system": "FDOR_CADASTRAL_CENTROIDS_2025",
@@ -132,15 +95,15 @@
       "records": 347497,
       "uri": "https://services9.arcgis.com/Gh9awoU677aKree0/ArcGIS/rest/services/Florida_Statewide_Parcel_Centroid_Version/FeatureServer/0",
       "status": "loaded",
-      "collected_at": "2026-09-01 08:23:41.218277+02:00"
+      "collected_at": "2026-09-01 09:35:23.292499+02:00"
     },
     {
       "source_system": "ACCELA_ACA_BREVARD",
       "table": "permits",
-      "records": 293744,
+      "records": 418347,
       "uri": "https://aca-prod.accela.com/BREVARD/",
       "status": "loaded",
-      "collected_at": "2026-09-01 08:23:43.510595+02:00"
+      "collected_at": "2026-09-01 09:35:25.605336+02:00"
     }
   ],
   "limitations": [
@@ -151,10 +114,10 @@
     "Accela permit history begins in 2003; earlier permits are not exposed."
   ],
   "link_stats": {
-    "permits_total": 293744,
-    "permits_matched": 238885,
-    "match_address_city": 220634,
-    "match_address_only": 18251,
-    "parcels_with_permit_roof_age": 43240
+    "permits_total": 418347,
+    "permits_matched": 349532,
+    "match_address_city": 330698,
+    "match_address_only": 18834,
+    "parcels_with_permit_roof_age": 57583
   }
 }

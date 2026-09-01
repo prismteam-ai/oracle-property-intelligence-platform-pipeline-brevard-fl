@@ -7,6 +7,7 @@ min/max stats let DuckDB skip most row groups without downloading them.
 from __future__ import annotations
 
 import json
+import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -102,6 +103,27 @@ def build_manifest(run_id: str, dataset_version: str, tables: dict,
     }
 
 
+KEEP_VERSIONS = 2   # current + one prior, so a consumer mid-fetch is not orphaned
+
+
+def prune_versions(data_dir: Path, keep: int = KEEP_VERSIONS) -> list[str]:
+    """Drop old immutable version directories.
+
+    Versions are immutable so consumers can pin them, but they accumulate: four
+    runs reached 342 MB. Keep the newest few; the rest live on in IPFS by CID.
+    """
+    vdir = data_dir / "v"
+    if not vdir.exists():
+        return []
+    versions = sorted((d for d in vdir.iterdir() if d.is_dir()),
+                      key=lambda d: d.stat().st_mtime, reverse=True)
+    dropped = []
+    for d in versions[keep:]:
+        shutil.rmtree(d)
+        dropped.append(d.name)
+    return dropped
+
+
 def publish(con: duckdb.DuckDBPyConnection, run_id: str, dataset_version: str,
             data_dir: Path | None = None, ipfs: dict | None = None) -> dict:
     data_dir = data_dir or C.DATA
@@ -132,6 +154,7 @@ def publish(con: duckdb.DuckDBPyConnection, run_id: str, dataset_version: str,
 
     manifest = build_manifest(run_id, dataset_version, tables, ipfs=ipfs)
     manifest["coverage"] = collect_coverage(con)
+    manifest["pruned_versions"] = prune_versions(data_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
     (data_dir / "latest.json").write_text(json.dumps(manifest, indent=2))
     (vdir / "manifest.json").write_text(json.dumps(manifest, indent=2))

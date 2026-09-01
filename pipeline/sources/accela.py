@@ -56,7 +56,7 @@ async def _export_window(page, start: str, end: str, dest: Path) -> int:
     await page.wait_for_timeout(2500)
 
     if not await page.query_selector(EXPORT_SEL):
-        return 0                      # no results for this window
+        return 0                      # no export control => no results
     async with page.expect_download(timeout=300_000) as dl:
         await page.click(EXPORT_SEL)
     await (await dl.value).save_as(dest)
@@ -81,12 +81,22 @@ async def extract_async(years: list[int], out_dir: Path) -> dict:
                 with dest.open(encoding="utf-8-sig") as fh:
                     per_year[str(yr)] = sum(1 for _ in csv.DictReader(fh))
                 continue
-            try:
-                per_year[str(yr)] = await _export_window(
-                    page, f"01/01/{yr}", f"12/31/{yr}", dest)
-            except Exception as exc:            # one bad year must not kill the run
-                per_year[str(yr)] = -1
-                print(f"  year {yr} failed: {type(exc).__name__}: {exc}"[:200])
+            n = -1
+            for attempt in range(3):
+                try:
+                    n = await _export_window(
+                        page, f"01/01/{yr}", f"12/31/{yr}", dest)
+                except Exception as exc:        # one bad year must not kill the run
+                    print(f"  year {yr} attempt {attempt + 1} failed: "
+                          f"{type(exc).__name__}: {exc}"[:200])
+                    n = -1
+                # A zero is ambiguous -- genuinely empty, or a portal hiccup.
+                # Retry it; only a repeated zero is believed.
+                if n > 0:
+                    break
+                if attempt < 2:
+                    await page.wait_for_timeout(5000)
+            per_year[str(yr)] = n
         await browser.close()
 
     return {

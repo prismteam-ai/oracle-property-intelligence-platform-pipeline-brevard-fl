@@ -20,6 +20,8 @@ def build(site_dir: Path | None = None) -> dict:
 
     shutil.copytree(C.DATA / "v", site / "data" / "v")
     shutil.copy2(C.DATA / "latest.json", site / "data" / "latest.json")
+    if (C.DATA / "runs.json").exists():
+        shutil.copy2(C.DATA / "runs.json", site / "data" / "runs.json")
 
     files = list(site.rglob("*"))
     return {

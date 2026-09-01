@@ -79,6 +79,7 @@
   <span class="badge" id="dsv">—</span>
   <span class="badge ok" id="rowcount">—</span>
   <span class="badge" id="srcbadge">DuckDB-WASM · no server</span>
+  <span class="badge" id="stalledchip" style="cursor:pointer;display:none"></span>
   <nav>
     <button data-v="explore" class="on">Explore</button>
     <button data-v="run">Pipeline Run</button>
@@ -267,7 +268,7 @@ function plot(rows){
 }
 
 /* ---------- views ---------- */
-function renderRun(){
+async function renderRun(){
   const c=manifest.coverage||{}, t=manifest.tables.properties;
   $('#v-run').innerHTML=`
    <div class="card"><h3>Pipeline run</h3>
@@ -291,6 +292,7 @@ function renderRun(){
       Roof age falls back to building year where no roofing permit is matched. A building-age
       proxy is <em>not</em> a roof age — it is labelled Tier C in results and never presented as
       a measured roof age.</p></div>
+   <div id="runhist"></div>
    <div class="card"><h3>Owner-tenure basis coverage</h3>
      ${bars(c.owner_tenure_basis)}
      <p class="mut" style="font-size:12px;margin-top:10px">
@@ -443,6 +445,55 @@ async function renderPermits(){
    </div>`;
 }
 
+
+// Countywide stalled-permit affordance: 8 permits across 347k parcels means a
+// radius search almost never contains one, so the headline signal would be
+// invisible wherever the pin lands.
+let STALLED=[];
+async function renderStalledChip(){
+  if(!manifest.tables.permits) return;
+  STALLED=await q(`SELECT DISTINCT p.permit_number,
+      round(p.permit_open_days/365.0,1) yrs, p.permit_address, pr.lat, pr.lon
+    FROM permits p LEFT JOIN properties pr USING (parcel_id)
+    WHERE p.is_open AND p.is_roofing AND p.permit_open_days>=1825
+    ORDER BY yrs DESC`);
+  if(!STALLED.length) return;
+  const chip=$('#stalledchip');
+  chip.style.display=''; chip.className='badge';
+  chip.style.color='var(--err)'; chip.style.borderColor='#5c1f1c';
+  chip.textContent=`${STALLED.length} stalled roofing permits countywide`;
+  chip.title='Open more than 5 years — click to view regardless of radius';
+  chip.onclick=()=>{
+    document.querySelector('nav button[data-v="permits"]').click();
+    const w=STALLED.filter(r=>r.lat);
+    if(w.length){
+      map.flyTo({center:[w[0].lon,w[0].lat],zoom:11});
+      plot(w.map(r=>({lat:r.lat,lon:r.lon,roof_age_basis:'PERMIT'})));
+    }
+  };
+}
+
+async function renderRuns(){
+  try{
+    const r=await fetch(`${BASE}/runs.json`); if(!r.ok) return '';
+    const runs=await r.json();
+    return `<div class="card"><h3>Run history — ${runs.length} runs</h3>
+     <table><tr><th>Run</th><th>Dataset version</th><th class="n">Properties</th>
+       <th class="n">Permits</th><th class="n">Δ permits</th><th>Finished</th></tr>
+     ${runs.slice().reverse().map(x=>`<tr>
+       <td><code>${x.run_id}</code></td><td class="mut">${x.dataset_version}</td>
+       <td class="n">${fmt(x.records_by_table.properties)}</td>
+       <td class="n">${fmt(x.records_by_table.permits)}</td>
+       <td class="n" style="color:var(--acc)">${(x.deltas.permits>=0?'+':'')}${fmt(x.deltas.permits)}</td>
+       <td class="mut">${String(x.finished_at).slice(0,19).replace('T',' ')}</td></tr>`).join('')}
+     </table>
+     <p class="mut" style="font-size:12px;margin-top:8px">Ingestion is incremental:
+      each run re-extracts only what changed and records its own deltas, so the
+      dataset demonstrably grows over time rather than being a single bulk load.</p>
+    </div>`;
+  }catch(e){ return ''; }
+}
+
 /* ---------- deterministic NL->SQL agent ---------- */
 const CITIES={titusville:[28.6122,-80.8076],melbourne:[28.0836,-80.6081],'palm bay':[28.0345,-80.5887],
  cocoa:[28.3861,-80.7420],'cocoa beach':[28.3200,-80.6076],rockledge:[28.3502,-80.7256],
@@ -519,7 +570,7 @@ try{
   const n=N((await q('SELECT count(*) c FROM properties'))[0].c);
   $('#dsv').textContent=manifest.dataset_version;
   $('#rowcount').textContent=`${fmt(n)} parcels`;
-  renderRun(); renderSources(); renderIPFS(); renderMCP();
+  renderRun(); renderSources(); renderIPFS(); renderMCP(); await renderStalledChip();
 
   map=new maplibregl.Map({container:'map',style:{version:8,
     sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
