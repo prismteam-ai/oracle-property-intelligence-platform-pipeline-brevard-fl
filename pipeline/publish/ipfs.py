@@ -4,8 +4,10 @@ Two modes:
 
 * **Filebase** (free tier, 5 GB, no card) when FILEBASE_KEY/SECRET are set.
   Objects are PUT to the IPFS-backed buckets; Filebase returns the CID it
-  pinned in the `x-amz-meta-cid` response header, and an IPNS name is minted so
-  the dataset has one stable address across runs.
+  pinned in the `x-amz-meta-cid` response header. An IPNS name is created (once)
+  and then repointed at the new root CID on every subsequent run via Filebase's
+  Platform Names API (https://api.filebase.io/v1/names), so the dataset has one
+  stable k51... address across runs with no manual dashboard step.
 * **Local** otherwise. CIDs are still computed here -- correctly, matching
   `ipfs add --cid-version=1 --raw-leaves=true` -- so the manifest always carries
   real, independently verifiable identifiers. They simply are not pinned by us.
@@ -33,6 +35,8 @@ CHUNK = 262_144                    # go-ipfs default fixed chunk size
 BUCKET = os.getenv("FILEBASE_BUCKET", "elephant-oracle-open-data-brevard")
 OPEN_DATA_PREFIX = "open-data/"
 QUERY_TABLE_PREFIX = "query-tables/"
+IPNS_LABEL = os.getenv("FILEBASE_IPNS_LABEL", "oracle-brevard-query-tables")
+NAMES_API = "https://api.filebase.io/v1/names"
 
 def _b32(data: bytes) -> str:
     """RFC4648 base32, lowercase, unpadded — the body of a multibase 'b' string."""
@@ -115,6 +119,29 @@ def _pin_filebase(files: dict[str, Path], prefix: str, key: str, secret: str) ->
     return cids
 
 
+def _manage_ipns(label: str, cid: str, key: str, secret: str) -> str | None:
+    """Create the IPNS name on first use, or repoint it at `cid` if it has
+    drifted. Returns the resolvable k51... name (Filebase's `network_key`
+    field on the record; `label` is only our human-chosen lookup key).
+    """
+    import requests
+    token = base64.b64encode(f"{key}:{secret}".encode()).decode()
+    headers = {"Authorization": f"Bearer {token}"}
+
+    r = requests.get(f"{NAMES_API}/{label}", headers=headers, timeout=30)
+    if r.status_code == 200:
+        record = r.json()
+        if record.get("cid") != cid:
+            requests.put(f"{NAMES_API}/{label}", headers=headers,
+                         json={"cid": cid}, timeout=30).raise_for_status()
+        return record.get("network_key")
+
+    r = requests.post(NAMES_API, headers=headers,
+                      json={"label": label, "cid": cid, "enabled": True}, timeout=30)
+    r.raise_for_status()
+    return r.json().get("network_key")
+
+
 def publish(dry_run: bool = False) -> dict:
     manifest_path = C.DATA / "latest.json"
     manifest = json.loads(manifest_path.read_text())
@@ -129,12 +156,19 @@ def publish(dry_run: bool = False) -> dict:
                  for f in version_dir.rglob("*") if f.is_file()}
         try:
             pinned = _pin_filebase(files, QUERY_TABLE_PREFIX, key, secret)
-            ipns = os.getenv("FILEBASE_IPNS_NAME")
             mode = "filebase-pinned"
         except Exception as exc:                 # never fail the run over pinning
             print(f"::warning::Filebase pin failed: {type(exc).__name__}: {exc}")
 
     cids = {**local, **{k: v for k, v in pinned.items() if v}}
+    root_cid = cids.get("manifest.json")
+
+    if key and secret and not dry_run and root_cid and mode == "filebase-pinned":
+        try:
+            ipns = _manage_ipns(IPNS_LABEL, root_cid, key, secret)
+        except Exception as exc:                 # never fail the run over IPNS
+            print(f"::warning::Filebase IPNS update failed: {type(exc).__name__}: {exc}")
+
     for name, tbl in manifest["tables"].items():
         parts = [cids.get(f"{name}/{f}") for f in tbl["files"]]
         tbl["cid"] = parts[0] if len(parts) == 1 else None
@@ -142,7 +176,7 @@ def publish(dry_run: bool = False) -> dict:
 
     manifest["ipfs"] = {
         "mode": mode,
-        "root_cid": cids.get("manifest.json"),
+        "root_cid": root_cid,
         "ipns": ipns,
         "buckets": {"open_data": f"{BUCKET}/{OPEN_DATA_PREFIX}",
                     "query_tables": f"{BUCKET}/{QUERY_TABLE_PREFIX}"},
