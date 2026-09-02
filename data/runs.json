@@ -285,5 +285,80 @@
       "Contractor identity is only on each permit's own Accela detail page, not the bulk export; harvested for open roofing permits only (what the demo asks about), not all 400k+ permits, to keep load on the county portal proportional to the need.",
       "BBB (bbb.org) returns a Cloudflare bot challenge on every request, including robots.txt itself; ratings cannot be harvested at any real scale, so bbb_available=false is the honest value for every contractor rather than a fabricated or guessed score."
     ]
+  },
+  {
+    "run_id": "r202609021117",
+    "ipfs": {
+      "mode": "local-cid-only",
+      "files": 18,
+      "ipns": null,
+      "sample": {
+        "businesses/businesses.parquet": "bafybeihuqdqcdm6r6y57kzmxyfdyi6odtlpdp2fiuuetd3k4agjzx2jgeq",
+        "contractors/contractors.parquet": "bafkreiaquwvpjcnbjjpwow6edqnvz2l5zb32j34bxu6toigitdms5ipdjq",
+        "manifest.json": "bafkreighkmc5j6hwly6w5f5oxy4yyc2cleej4jddo44j564llautk3ijnu"
+      }
+    },
+    "dataset_version": "2026-09-02.r202609021117",
+    "started_at": "2026-09-02T11:17:01.442508+00:00",
+    "finished_at": "2026-09-02T11:22:52.039327+00:00",
+    "records_by_table": {
+      "properties": 347497,
+      "permits": 434643,
+      "contractors": 93,
+      "businesses": 32120
+    },
+    "deltas": {
+      "properties": 0,
+      "permits": 0,
+      "contractors": 33,
+      "businesses": 0
+    },
+    "sources": [
+      "FDOR_CADASTRAL_CENTROIDS_2025",
+      "ACCELA_ACA_BREVARD",
+      "ACCELA_ACA_BREVARD_CONTRACTOR_DETAIL",
+      "OVERTURE_PLACES"
+    ],
+    "link_stats": {
+      "permits_total": 434643,
+      "permits_matched": 363362,
+      "match_address_city": 344436,
+      "match_address_only": 18926,
+      "parcels_with_permit_roof_age": 58552
+    },
+    "contractor_stats": {
+      "contractors": 93,
+      "permits_with_contractor": 154,
+      "not_found": 6,
+      "extraction": {
+        "source_system": "ACCELA_ACA_BREVARD_CONTRACTOR_DETAIL",
+        "started_at": "2026-09-02T11:17:09.215973+00:00",
+        "finished_at": "2026-09-02T11:22:44.449534+00:00",
+        "requested": 538,
+        "fetched_this_run": 80,
+        "found_this_run": 77,
+        "cached_from_prior_runs": 80,
+        "deferred_to_next_run": 378,
+        "out_path": "/home/runner/work/oracle-property-intelligence-platform-pipeline-brevard-fl/oracle-property-intelligence-platform-pipeline-brevard-fl/data/raw/accela_contractors/contractors.ndjson"
+      }
+    },
+    "business_stats": {
+      "source_system": "OVERTURE_PLACES",
+      "release": "2026-08-19.0",
+      "started_at": "2026-09-02T11:22:44.781077+00:00",
+      "finished_at": "2026-09-02T11:22:50.778742+00:00",
+      "records": 32120,
+      "out_path": "/home/runner/work/oracle-property-intelligence-platform-pipeline-brevard-fl/oracle-property-intelligence-platform-pipeline-brevard-fl/data/raw/overture/places.parquet",
+      "businesses": 32120
+    },
+    "limitations": [
+      "BCPAO, brevardfl.gov, BASS and FL DBPR return HTTP 403 to automated and non-US traffic (Cloudflare); ingestion runs from a US-hosted runner.",
+      "Accela Construct API requires a registered App ID; the public Citizen Access portal is used instead and is the slowest source in the pipeline.",
+      "FDOR ArcGIS rejects resultOffset beyond ~172,000, so extraction windows on OBJECTID rather than paginating.",
+      "The FDOR statewide layer carries only current-roll-year sales, so owner tenure cannot be established from it alone.",
+      "Accela permit history begins in 2003; earlier permits are not exposed.",
+      "Contractor identity is only on each permit's own Accela detail page, not the bulk export; harvested for open roofing permits only (what the demo asks about), not all 400k+ permits, to keep load on the county portal proportional to the need.",
+      "BBB (bbb.org) returns a Cloudflare bot challenge on every request, including robots.txt itself; ratings cannot be harvested at any real scale, so bbb_available=false is the honest value for every contractor rather than a fabricated or guessed score."
+    ]
   }
 ]
