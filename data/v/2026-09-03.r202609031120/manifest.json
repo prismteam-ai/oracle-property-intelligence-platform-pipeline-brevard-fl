@@ -1,0 +1,219 @@
+{
+  "dataset_version": "2026-09-03.r202609031120",
+  "run_id": "r202609031120",
+  "county": "BREVARD",
+  "county_fips": "12009",
+  "fdor_co_no": 15,
+  "generated_at": "2026-09-03T11:39:50.613369+00:00",
+  "base_url": "https://apantovic.github.io/oracle-property-intelligence-platform-pipeline-brevard-fl/data",
+  "ipfs": {
+    "mode": "filebase-pinned",
+    "root_cid": "bafkreifrqfkeslhyo6napcaq5xcxxi5vrqdjsyec66enabiubtw6pwydhm",
+    "ipns": "k51qzi5uqu5di89mzryklqh4d87wwzglo5wlftiafp9x3265rw2tqooguuaq27",
+    "buckets": {
+      "open_data": "elephant-oracle-open-data-brevard/open-data/",
+      "query_tables": "elephant-oracle-open-data-brevard/query-tables/"
+    },
+    "file_cids": {
+      "businesses/businesses.parquet": "bafybeib3zzyasodrtjjcefnbz2yyzwudiyzonswglwxynfj4lergbfgt4a",
+      "contractors/contractors.parquet": "bafkreibrucxad4wcf63yrvqdruz5evxsigz4pf3bxqyfv75o2ar4hsa73e",
+      "manifest.json": "bafkreifrqfkeslhyo6napcaq5xcxxi5vrqdjsyec66enabiubtw6pwydhm",
+      "permits/permits.parquet": "bafybeigdahjljjapqepxbmwok5vosc6yrlspmryk4o65fmrizqhxteocoi",
+      "properties/part-dhyq.parquet": "bafkreib7y7feyp326viwom3jjdmwucbmmqvjqboi3u44nhbfy73cfemqau",
+      "properties/part-dhyr.parquet": "bafkreifarz5rivsjuo45ahevmubl6y7vafdwfimcpd5ocyhlbx2l3jdnga",
+      "properties/part-dhyw.parquet": "bafybeigxtj2vofs234n4podria4jybjd6pfyjctpnb2uez73ukj3dj7gqi",
+      "properties/part-dhyx.parquet": "bafybeiby7tnun26o27gfqu7ymytpd4nzi7pxmduigcqpty6hxz3sdqnwhe",
+      "properties/part-dhyy.parquet": "bafkreicwnygtincw6x4s57t26uowrzyk5cflrlpndf5ddfr6uzsz6aokni",
+      "properties/part-dhyz.parquet": "bafkreidfywm4f6zte5jzkyr2nlqftznxmwgigpu22jpwxwfuk3udozdlgu",
+      "properties/part-djn2.parquet": "bafkreifh3swkxbfy4bexxtxmjig4rbblrh7etg6yuw64uid6szlqhupnre",
+      "properties/part-djn3.parquet": "bafkreid7kot2phjim23ixdgnhqv5ksm6khesewxbdifkwjfiydep5v4twe",
+      "properties/part-djn6.parquet": "bafkreihysatcdswbwv5bauy42ygb5obr3sokb66yna6vl664t73nhoyqp4",
+      "properties/part-djn7.parquet": "bafybeibkpqps53jfg35aohc6bbod4faqbxluiox6dh6jfbmcadwuwt5dye",
+      "properties/part-djn8.parquet": "bafybeiaa6ft4vzz5qdp4qshnz3xfs7uzv3ne27f7izugnlmjke4j2zim44",
+      "properties/part-djn9.parquet": "bafybeicmw7xhpo6uldndeto4wlsvxhhh3ocosilidzdsgi74ruhgsnzogy",
+      "properties/part-djnd.parquet": "bafybeifuvrk6unepnonzb4wzdunou4zno3ahzdnrzqvz3kqdlexhbykycy",
+      "properties/part-djne.parquet": "bafkreih7kevtlqybntbhzicrrrhqxfkouiinkr2o23rhgt2qodsojak64y"
+    }
+  },
+  "contract_version": "1.1",
+  "tables": {
+    "properties": {
+      "path": "v/2026-09-03.r202609031120/properties/",
+      "files": [
+        "part-dhyq.parquet",
+        "part-dhyr.parquet",
+        "part-dhyw.parquet",
+        "part-dhyx.parquet",
+        "part-dhyy.parquet",
+        "part-dhyz.parquet",
+        "part-djn2.parquet",
+        "part-djn3.parquet",
+        "part-djn6.parquet",
+        "part-djn7.parquet",
+        "part-djn8.parquet",
+        "part-djn9.parquet",
+        "part-djnd.parquet",
+        "part-djne.parquet"
+      ],
+      "row_count": 347497,
+      "bytes": 20822064,
+      "partitioned_by": "geohash4",
+      "sorted_by": "geohash",
+      "prune_key": "geohash",
+      "schema_version": "1.1.0",
+      "cid": null,
+      "file_cids": {
+        "part-dhyq.parquet": "bafkreib7y7feyp326viwom3jjdmwucbmmqvjqboi3u44nhbfy73cfemqau",
+        "part-dhyr.parquet": "bafkreifarz5rivsjuo45ahevmubl6y7vafdwfimcpd5ocyhlbx2l3jdnga",
+        "part-dhyw.parquet": "bafybeigxtj2vofs234n4podria4jybjd6pfyjctpnb2uez73ukj3dj7gqi",
+        "part-dhyx.parquet": "bafybeiby7tnun26o27gfqu7ymytpd4nzi7pxmduigcqpty6hxz3sdqnwhe",
+        "part-dhyy.parquet": "bafkreicwnygtincw6x4s57t26uowrzyk5cflrlpndf5ddfr6uzsz6aokni",
+        "part-dhyz.parquet": "bafkreidfywm4f6zte5jzkyr2nlqftznxmwgigpu22jpwxwfuk3udozdlgu",
+        "part-djn2.parquet": "bafkreifh3swkxbfy4bexxtxmjig4rbblrh7etg6yuw64uid6szlqhupnre",
+        "part-djn3.parquet": "bafkreid7kot2phjim23ixdgnhqv5ksm6khesewxbdifkwjfiydep5v4twe",
+        "part-djn6.parquet": "bafkreihysatcdswbwv5bauy42ygb5obr3sokb66yna6vl664t73nhoyqp4",
+        "part-djn7.parquet": "bafybeibkpqps53jfg35aohc6bbod4faqbxluiox6dh6jfbmcadwuwt5dye",
+        "part-djn8.parquet": "bafybeiaa6ft4vzz5qdp4qshnz3xfs7uzv3ne27f7izugnlmjke4j2zim44",
+        "part-djn9.parquet": "bafybeicmw7xhpo6uldndeto4wlsvxhhh3ocosilidzdsgi74ruhgsnzogy",
+        "part-djnd.parquet": "bafybeifuvrk6unepnonzb4wzdunou4zno3ahzdnrzqvz3kqdlexhbykycy",
+        "part-djne.parquet": "bafkreih7kevtlqybntbhzicrrrhqxfkouiinkr2o23rhgt2qodsojak64y"
+      }
+    },
+    "permits": {
+      "path": "v/2026-09-03.r202609031120/permits/",
+      "files": [
+        "permits.parquet"
+      ],
+      "row_count": 434643,
+      "bytes": 20007676,
+      "partitioned_by": null,
+      "sorted_by": null,
+      "prune_key": null,
+      "schema_version": "1.1.0",
+      "cid": "bafybeigdahjljjapqepxbmwok5vosc6yrlspmryk4o65fmrizqhxteocoi",
+      "file_cids": {
+        "permits.parquet": "bafybeigdahjljjapqepxbmwok5vosc6yrlspmryk4o65fmrizqhxteocoi"
+      }
+    },
+    "contractors": {
+      "path": "v/2026-09-03.r202609031120/contractors/",
+      "files": [
+        "contractors.parquet"
+      ],
+      "row_count": 130,
+      "bytes": 15099,
+      "partitioned_by": null,
+      "sorted_by": null,
+      "prune_key": null,
+      "schema_version": "1.1.0",
+      "cid": "bafkreibrucxad4wcf63yrvqdruz5evxsigz4pf3bxqyfv75o2ar4hsa73e",
+      "file_cids": {
+        "contractors.parquet": "bafkreibrucxad4wcf63yrvqdruz5evxsigz4pf3bxqyfv75o2ar4hsa73e"
+      }
+    },
+    "businesses": {
+      "path": "v/2026-09-03.r202609031120/businesses/",
+      "files": [
+        "businesses.parquet"
+      ],
+      "row_count": 32120,
+      "bytes": 2804567,
+      "partitioned_by": null,
+      "sorted_by": null,
+      "prune_key": null,
+      "schema_version": "1.1.0",
+      "cid": "bafybeib3zzyasodrtjjcefnbz2yyzwudiyzonswglwxynfj4lergbfgt4a",
+      "file_cids": {
+        "businesses.parquet": "bafybeib3zzyasodrtjjcefnbz2yyzwudiyzonswglwxynfj4lergbfgt4a"
+      }
+    }
+  },
+  "coverage": {
+    "roof_age_basis": {
+      "ACT_YR_BLT": 215167,
+      "UNKNOWN": 73772,
+      "PERMIT": 58552,
+      "EFF_YR_BLT": 6
+    },
+    "owner_tenure_basis": {
+      "UNKNOWN_NO_SALE_IN_ROLL": 302205,
+      "FDOR_ROLL_SALE": 45292
+    },
+    "contractor_coverage": {
+      "open_roofing_permits_with_contractor": 234,
+      "open_roofing_permits_total": 538
+    },
+    "act_yr_blt_decade": {
+      "1850": 1,
+      "1870": 3,
+      "1880": 7,
+      "1890": 9,
+      "1900": 124,
+      "1910": 165,
+      "1920": 747,
+      "1930": 445,
+      "1940": 1182,
+      "1950": 16456,
+      "1960": 37847,
+      "1970": 26003,
+      "1980": 62291,
+      "1990": 39526,
+      "2000": 51162,
+      "2010": 16763,
+      "2020": 20873
+    }
+  },
+  "pruned_versions": [
+    "2026-09-01.r202609011946"
+  ],
+  "sources": [
+    {
+      "source_system": "FDOR_CADASTRAL_CENTROIDS_2025",
+      "table": "properties",
+      "records": 347497,
+      "uri": "https://services9.arcgis.com/Gh9awoU677aKree0/ArcGIS/rest/services/Florida_Statewide_Parcel_Centroid_Version/FeatureServer/0",
+      "status": "loaded",
+      "collected_at": "2026-09-03 11:20:46.815579+00:00"
+    },
+    {
+      "source_system": "ACCELA_ACA_BREVARD",
+      "table": "permits",
+      "records": 434643,
+      "uri": "https://aca-prod.accela.com/BREVARD/",
+      "status": "loaded",
+      "collected_at": "2026-09-03 11:20:51.043905+00:00"
+    },
+    {
+      "source_system": "ACCELA_ACA_BREVARD_CONTRACTOR_DETAIL",
+      "table": "contractors",
+      "records": 130,
+      "uri": "https://aca-prod.accela.com/BREVARD/",
+      "status": "loaded",
+      "collected_at": "2026-09-03 11:39:42.222368"
+    },
+    {
+      "source_system": "OVERTURE_PLACES",
+      "table": "businesses",
+      "records": 32120,
+      "uri": "overturemaps-us-west-2 (public S3, no scraping)",
+      "status": "loaded",
+      "collected_at": "2026-09-03 11:39:49.384228+00:00"
+    }
+  ],
+  "limitations": [
+    "BCPAO, brevardfl.gov, BASS and FL DBPR return HTTP 403 to automated and non-US traffic (Cloudflare); ingestion runs from a US-hosted runner.",
+    "Accela Construct API requires a registered App ID; the public Citizen Access portal is used instead and is the slowest source in the pipeline.",
+    "FDOR ArcGIS rejects resultOffset beyond ~172,000, so extraction windows on OBJECTID rather than paginating.",
+    "The FDOR statewide layer carries only current-roll-year sales, so owner tenure cannot be established from it alone.",
+    "Accela permit history begins in 2003; earlier permits are not exposed.",
+    "Contractor identity is only on each permit's own Accela detail page, not the bulk export; harvested for open roofing permits only (what the demo asks about), not all 400k+ permits, to keep load on the county portal proportional to the need.",
+    "BBB (bbb.org) returns a Cloudflare bot challenge on every request, including robots.txt itself; ratings cannot be harvested at any real scale, so bbb_available=false is the honest value for every contractor rather than a fabricated or guessed score."
+  ],
+  "link_stats": {
+    "permits_total": 434643,
+    "permits_matched": 363362,
+    "match_address_city": 344436,
+    "match_address_only": 18926,
+    "parcels_with_permit_roof_age": 58552
+  }
+}

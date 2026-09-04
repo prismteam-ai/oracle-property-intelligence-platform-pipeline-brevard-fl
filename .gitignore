@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Playwright browser binaries (~550 MB, reinstalled via `playwright install`)
+.pw-browsers/
+
+# Raw source payloads — large, regenerable, and not the published artifact.
+# Published Parquet under data/v/ IS committed: it is the deliverable.
+data/raw/
+data/_state/
+
+# Assembled site (rebuilt by CI from ui/ + data/)
+site/
+
+.env.local
+.DS_Store
